@@ -56,8 +56,8 @@ Monitor request volume and OpenAI credit usage during judging. Do not rotate or 
 
 ## Final submission fields
 
-- [ ] Live URL added to root README.
-- [ ] Live URL added to Devpost description.
+- [x] Live URL added to root README.
+- [x] Live URL added to Devpost description.
 - [ ] Testing instructions contain no login unless the deployed site actually requires one.
 - [ ] Deployment commit matches the submitted repository commit.
 - [ ] Service remains free to judges through the end of judging.

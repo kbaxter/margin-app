@@ -10,7 +10,7 @@ The product’s governing idea is simple: AI should help a writer see and develo
 
 These three fields must be completed before the Devpost submission is finalized:
 
-- **Live demo:** _add deployed HTTPS URL_
+- **Live demo:** [margin-m486.onrender.com](https://margin-m486.onrender.com)
 - **Code repository:** [github.com/kbaxter/margin-app](https://github.com/kbaxter/margin-app)
 - **Demo video:** _add public YouTube URL_
 - **Primary Codex `/feedback` Session ID:** _add Session ID_

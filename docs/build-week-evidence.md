@@ -7,8 +7,8 @@ This file is both the judging narrative and the disclosure record required for a
 - Primary Codex `/feedback` Session ID: **ADD BEFORE SUBMISSION**
 - Repository URL: [github.com/kbaxter/margin-app](https://github.com/kbaxter/margin-app)
 - First submission-period commit: `826b4511ddba21c942807591218ae5da3b7e9a14` — July 20, 2026 at 5:02:56 PM PDT
-- Final tested commit: **ADD SHA AND TIMESTAMP**
-- Live demo URL: **ADD BEFORE SUBMISSION**
+- Final tested code commit: `0e5a9d2fff6ab4ea567339944c8bd47ff70ecce8` — July 20, 2026 at 5:24:47 PM PDT
+- Live demo URL: [margin-m486.onrender.com](https://margin-m486.onrender.com)
 - Public YouTube demo: **ADD BEFORE SUBMISSION**
 
 ## Entrant attestation

@@ -36,7 +36,7 @@ The entrant directed the key decisions: keep the document primary, prohibit sile
 
 ## Testing instructions
 
-1. Open **LIVE DEMO URL** in a current desktop Chrome or Safari browser.
+1. Open [margin-m486.onrender.com](https://margin-m486.onrender.com) in a current desktop Chrome or Safari browser.
 2. Choose **Apple’s Next CEO Is a Hardware Engineer** from the document-title menu.
 3. Wait for the reading indicator and open **Review** when its count appears.
 4. Find a prepared `#[research …]` block and choose **Insert**.
@@ -49,7 +49,7 @@ No account or payment is required. Live model-backed behavior is funded by the e
 
 ## Submission links
 
-- Working project: **ADD URL**
+- Working project: [margin-m486.onrender.com](https://margin-m486.onrender.com)
 - Code repository: [github.com/kbaxter/margin-app](https://github.com/kbaxter/margin-app)
 - Public YouTube demo: **ADD URL**
 - Primary Codex `/feedback` Session ID: **ADD ID**
