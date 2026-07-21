@@ -112,7 +112,7 @@ button:focus-visible { outline: 2px solid #6f8a92; outline-offset: 2px; }
 .cm-widget-output output { color: #2f4b4a; font-size: 19px; font-weight: 650; }
 .cm-widget-control { display: block; margin-top: 12px; }
 .cm-widget-control-label { display: flex; justify-content: space-between; margin-bottom: 5px; color: #697675; font-size: 11px; }
-.cm-widget-control input { width: 100%; accent-color: #607f77; }
+.cm-widget-control input { width: 100%; accent-color: #607f77; touch-action: none; cursor: pointer; }
 .cm-rendered-asset { width: 100%; margin: 20px 0 26px; border: 1px solid #d3d7d4; border-radius: 8px; background: #fafaf7; box-shadow: 0 5px 18px rgba(43, 49, 46, .04); overflow: hidden; }
 .cm-rendered-asset img { display: block; width: 100%; max-height: 520px; object-fit: contain; }
 .cm-asset-toolbar { display: flex; align-items: center; justify-content: space-between; min-height: 33px; padding: 4px 10px; border-bottom: 1px solid #e0e2df; color: #7d8787; font-family: var(--app-sans); font-size: 9px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }

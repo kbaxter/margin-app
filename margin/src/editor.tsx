@@ -203,6 +203,7 @@ function appendArtifactPreview(host: HTMLElement, result: ComputedArtifact, onCh
       slider.step = String(input.step);
       slider.value = String(input.defaultValue);
       slider.setAttribute("aria-label", input.label);
+      const precision = Math.max(0, String(input.step).split(".")[1]?.length ?? 0);
       const update = () => {
         values[input.id] = Number(slider.value);
         const formatted = formatComputedInputValue(values[input.id], input.unit);
@@ -210,11 +211,63 @@ function appendArtifactPreview(host: HTMLElement, result: ComputedArtifact, onCh
         slider.setAttribute("aria-valuetext", formatted);
         render();
       };
-      slider.addEventListener("input", update);
-      slider.addEventListener("change", () => onChange?.({
+      const persist = () => onChange?.({
         ...result,
         inputs: result.inputs.map((candidate) => candidate.id === input.id ? { ...candidate, defaultValue: Number(slider.value) } : candidate),
-      }));
+      });
+      const setValue = (next: number) => {
+        const clamped = Math.min(input.max, Math.max(input.min, next));
+        const stepped = input.min + Math.round((clamped - input.min) / input.step) * input.step;
+        slider.value = Math.min(input.max, Math.max(input.min, Number(stepped.toFixed(precision)))).toFixed(precision);
+        update();
+      };
+      const setFromPointer = (clientX: number) => {
+        const bounds = slider.getBoundingClientRect();
+        if (bounds.width <= 0) return;
+        const ratio = Math.min(1, Math.max(0, (clientX - bounds.left) / bounds.width));
+        setValue(input.min + ratio * (input.max - input.min));
+      };
+      let dragging = false;
+      slider.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        dragging = true;
+        slider.focus();
+        slider.setPointerCapture?.(event.pointerId);
+        setFromPointer(event.clientX);
+      });
+      slider.addEventListener("pointermove", (event) => {
+        if (dragging) setFromPointer(event.clientX);
+      });
+      slider.addEventListener("pointerup", (event) => {
+        if (!dragging) return;
+        setFromPointer(event.clientX);
+        dragging = false;
+        if (slider.hasPointerCapture?.(event.pointerId)) slider.releasePointerCapture(event.pointerId);
+        persist();
+      });
+      slider.addEventListener("pointercancel", (event) => {
+        dragging = false;
+        if (slider.hasPointerCapture?.(event.pointerId)) slider.releasePointerCapture(event.pointerId);
+      });
+      slider.addEventListener("keydown", (event) => {
+        const directions: Partial<Record<string, number>> = {
+          ArrowLeft: -input.step,
+          ArrowDown: -input.step,
+          ArrowRight: input.step,
+          ArrowUp: input.step,
+          PageDown: -input.step * 10,
+          PageUp: input.step * 10,
+        };
+        let next = directions[event.key] === undefined ? null : Number(slider.value) + directions[event.key]!;
+        if (event.key === "Home") next = input.min;
+        if (event.key === "End") next = input.max;
+        if (next === null) return;
+        event.preventDefault();
+        setValue(next);
+        persist();
+      });
+      slider.addEventListener("input", update);
+      slider.addEventListener("change", persist);
       const labels = document.createElement("span");
       labels.className = "cm-widget-control-label";
       labels.append(label, value);
