@@ -206,8 +206,34 @@ export interface DocumentReviewNote {
   text: string;
 }
 
+export type ArgumentClaimRole = "premise" | "development" | "hinge" | "conclusion";
+export type ArgumentClaimAssessment = "grounded" | "developing" | "contested" | "open";
+export type ArgumentClaimRelationship = "opens" | "supports" | "depends-on" | "complicates" | "resolves";
+
+export interface ArgumentSpineClaim {
+  id: string;
+  role: ArgumentClaimRole;
+  text: string;
+  excerpt: string;
+  relationship: ArgumentClaimRelationship | null;
+  assessment: ArgumentClaimAssessment;
+  note: string;
+}
+
+export interface ArgumentSpine {
+  reading: string;
+  claims: ArgumentSpineClaim[];
+}
+
+export interface ArgumentCorrection {
+  claimId: string;
+  original: string;
+  revised: string;
+}
+
 export interface DocumentReviewResult {
   brief: DocumentBrief;
+  argumentSpine: ArgumentSpine;
   notes: DocumentReviewNote[];
 }
 
@@ -247,6 +273,7 @@ export interface WorkspaceState {
   documentReviewMode: "live" | "demo" | null;
   documentReviewSignature: string;
   documentBrief: DocumentBrief | null;
+  argumentCorrections: ArgumentCorrection[];
   revisionProposals: RevisionProposal[];
   assets: DocumentAsset[];
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { readFile } from "node:fs/promises";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 
@@ -7,6 +8,7 @@ process.env.NODE_ENV = "test";
 process.env.OPENAI_API_KEY = "";
 
 const { app } = await import("./index.js");
+const ternusDocument = await readFile(new URL("../examples/apples-next-ceo-is-a-hardware-engineer.md", import.meta.url), "utf8");
 
 async function withServer(run: (origin: string) => Promise<void>) {
   const server = app.listen(0, "127.0.0.1");
@@ -115,5 +117,44 @@ test("the Ternus image directive retains a labeled deterministic fallback", asyn
     assert.equal(payload.mode, "demo");
     assert.equal(payload.result.title, "One integrated object");
     assert.match(payload.result.imageUrl, /^data:image\/svg\+xml;base64,/);
+  });
+});
+
+test("document review exposes an anchored argument spine", async () => {
+  await withServer(async (origin) => {
+    const response = await post(origin, "/api/document-review", {
+      document: ternusDocument,
+      context: [],
+    });
+    assert.equal(response.status, 200);
+    const payload = await response.json() as {
+      mode: string;
+      result: { argumentSpine: { reading: string; claims: Array<{ excerpt: string; relationship: string | null }> } };
+    };
+    assert.equal(payload.mode, "demo");
+    assert.match(payload.result.argumentSpine.reading, /succession choice/i);
+    assert.equal(payload.result.argumentSpine.claims.length, 5);
+    assert.equal(payload.result.argumentSpine.claims[0].relationship, null);
+    assert.ok(payload.result.argumentSpine.claims.every((claim) => ternusDocument.includes(claim.excerpt)));
+  });
+});
+
+test("writer corrections shape the document-level revision plan", async () => {
+  await withServer(async (origin) => {
+    const reviewResponse = await post(origin, "/api/document-review", { document: ternusDocument, context: [] });
+    const review = (await reviewResponse.json() as { result: { brief: unknown; argumentSpine: { claims: Array<{ id: string; text: string }> } } }).result;
+    const claim = review.argumentSpine.claims[2];
+    const response = await post(origin, "/api/revision-proposals", {
+      document: ternusDocument,
+      brief: review.brief,
+      argumentSpine: review.argumentSpine,
+      argumentCorrections: [{ claimId: claim.id, original: claim.text, revised: "Products and services reinforce one another, but the relationship still begins with a product worth buying." }],
+      context: [],
+    });
+    assert.equal(response.status, 200);
+    const payload = await response.json() as { mode: string; result: { proposals: Array<{ id: string; rationale: string }> } };
+    assert.equal(payload.mode, "demo");
+    assert.equal(payload.result.proposals[0].id, "trace-writer-correction");
+    assert.match(payload.result.proposals[0].rationale, /writer replaced/i);
   });
 });

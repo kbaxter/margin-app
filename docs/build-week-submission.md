@@ -34,7 +34,7 @@ The target is a serious writer who cares about prose, evidence, and ownership. M
 
 Margin is a calm, typography-first Markdown editor with two complementary kinds of intelligence.
 
-First, GPT-5.6 reads alongside the writer. It identifies consequential shifts, tensions, and open threads and anchors each observation to the passage that caused it. A separate whole-document review infers the draft’s purpose, intended reader, thesis, and voice, then offers structural, developmental, and stylistic notes. Every finding can be inspected, discussed, refined, dismissed, resolved, or applied as a visible change. Margin never silently replaces authored prose.
+First, GPT-5.6 reads alongside the writer. It identifies consequential shifts, tensions, and open threads and anchors each observation to the passage that caused it. A separate whole-document review makes its interpretation inspectable as an argument spine: three to seven claims from premise to conclusion, each linked to its exact basis in the draft and assessed as grounded, developing, contested, or open. The writer can correct any claim; Margin preserves its first reading, marks every downstream dependency for reconsideration, and traces the correction into a reviewable revision plan. Every finding can also be discussed, refined, dismissed, resolved, or applied as a visible change. Margin never silently replaces authored prose.
 
 Second, Margin introduces `#[…]` directives for research and computed media. A writer can request a sourced table, chart, diagram, editorial image, or interactive widget directly in the prose. Margin begins preparing the result after the writer pauses. When the result is ready, Insert replaces the directive in place with ordinary Markdown and portable assets, including concise inline source captions and static fallbacks.
 
@@ -50,7 +50,7 @@ Charts, diagrams, and widgets are serialized as portable assets with editable JS
 
 ### How GPT-5.6 is used
 
-GPT-5.6 is product infrastructure, not a decorative call. It performs web research with primary-source preference; returns validated table, chart, diagram, image-brief, and widget specifications; produces local and whole-document editorial findings; maintains evolving issue discussions; revises diagnoses and proposals in response to writer pushback; and plans document-wide revisions against an editable brief.
+GPT-5.6 is product infrastructure, not a decorative call. It performs web research with primary-source preference; returns validated table, chart, diagram, image-brief, and widget specifications; produces local findings and an exact-anchored argument spine; maintains evolving issue discussions; revises diagnoses and proposals in response to writer pushback; and plans document-wide revisions against an editable brief and the writer’s corrections to its reading.
 
 Generated images use a GPT-5.6 editorial brief and accessibility metadata before the OpenAI image model creates the final asset.
 
@@ -70,11 +70,12 @@ Research introduced a second tension: live web work is slow, but an inserted res
 
 - A complete writing workflow rather than a chat wrapper: create, open, rename, edit, review, research, discuss, revise, save, and export.
 - Local findings that remain anchored to the prose while the document scrolls.
+- An inspectable, exact-anchored argument spine the writer can correct, with visible downstream consequences and revision planning.
 - Whole-document review with an editable purpose, reader, thesis, and voice brief.
 - Research that precomputes after a pause and inserts exactly where requested.
 - Tables, charts, diagrams, editorial images, and genuinely interactive widgets with portable fallbacks.
 - Reviewable issue discussions and explicit applied-change diffs.
-- A server-only OpenAI boundary, deterministic fallback, 26 automated checks, production build, and public deployment.
+- A server-only OpenAI boundary, deterministic fallback, 28 automated checks, production build, and public deployment.
 
 ### What we learned
 
@@ -92,7 +93,7 @@ No account, API key, or payment is required.
 
 1. Open [margin-m486.onrender.com](https://margin-m486.onrender.com) in a current desktop Chrome or Safari browser. A free Render instance may need a short cold start.
 2. Choose **Apple’s Next CEO Is a Hardware Engineer** from the document-title menu.
-3. Notice the reading indicator and anchored margin findings. Open **Review** to inspect the inferred document brief and whole-draft notes.
+3. Notice the reading indicator and anchored margin findings. Open **Review**, choose a claim in the argument spine to locate its exact basis, then choose **Correct** and revise Margin’s reading. Later claims become **Reconsider**; choose **Trace implications** to see the correction carried into a document-level plan.
 4. Scroll to a prepared `#[research …]` block. Inspect its sources, then choose **Insert** to replace the directive in place.
 5. Change the prepared chart style or diagram direction and drag a slider in the widget preview.
 6. Open a margin finding, choose **Discuss**, and respond to the diagnosis or proposal. Apply a proposed change and select the completed finding to inspect the diff.

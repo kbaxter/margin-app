@@ -34,6 +34,8 @@ Without a key, Margin runs a clearly labeled deterministic demo for the Apple wa
 
 Research directives begin preparing after the writer pauses. When the result is ready, Margin shows it directly beneath the directive; **Insert into draft** replaces the `#[…]` token with ordinary Markdown and durable source links.
 
+The **Review** shelf also builds an argument spine: three to seven consequential claims in document order, each anchored to the exact passage that supports it. A writer can correct Margin’s interpretation, see which downstream claims need reconsideration, and ask GPT-5.6 to trace that correction into a reviewable revision plan without changing prose automatically.
+
 ## Demo essays
 
 Two fact-checked, long-form drafts are included for the Build Week walkthrough. Open either from the document-title menu; the frontier-model article includes a sourced `#[research …]` instruction, while the Ternus article demonstrates all five computed formats—table, chart, diagram, image, and widget. Each directive is designed to precompute while you read and insert in place when ready.

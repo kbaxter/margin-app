@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Archive, BookOpen, Check, ChevronDown, ChevronRight, CircleDot, Eye, FilePlus2, FileSearch, FileText, FolderOpen, Globe2, Link2, LoaderCircle, MessageCircle, Pause, Pencil, Pin, Play, RotateCcw, Save, Search, Send, X } from "lucide-react";
+import { Archive, BookOpen, Check, ChevronDown, ChevronRight, CircleDot, Eye, FilePlus2, FileSearch, FileText, FolderOpen, GitBranch, Globe2, Link2, LoaderCircle, LocateFixed, MessageCircle, Pause, Pencil, Pin, Play, RotateCcw, Save, Search, Send, X } from "lucide-react";
 import { requestAmbient, requestComputedArtifact, requestDocumentReview, requestFindingDiscussion, requestObservation, requestResearch, requestRevisionProposals } from "./api";
 import { documentFileName, parseDirectives, renameMarkdownDocument, replaceDirectiveWithArtifact, researchToMarkdown } from "./document";
 import Editor, { type DirectiveControlPhase, type FindingPosition } from "./editor";
 import { exportDocumentPackage, openDocumentPackage, openMarkdown, saveMarkdown, type WritableFileHandle } from "./files";
 import { loadWorkspace, saveWorkspace } from "./persistence";
 import { materializeArtifact, reviseArtifactAssets } from "./artifacts";
-import type { ComputedArtifact, ComputedFormat, Directive, DocumentBrief, DocumentReviewResult, Finding, FindingKind, FindingThread, FindingThreadMessage, ResearchResult, RevisionProposal, Source, WorkspaceState } from "./types";
+import type { ArgumentCorrection, ArgumentSpineClaim, ComputedArtifact, ComputedFormat, Directive, DocumentBrief, DocumentReviewResult, Finding, FindingKind, FindingThread, FindingThreadMessage, ResearchResult, RevisionProposal, Source, WorkspaceState } from "./types";
 import marginMark from "./assets/margin-mark-v2.svg";
 import ternusExample from "../examples/apples-next-ceo-is-a-hardware-engineer.md?raw";
 import modelsExample from "../examples/three-models-three-product-philosophies.md?raw";
@@ -162,6 +162,10 @@ export default function App() {
   const [documentReviewStatus, setDocumentReviewStatus] = useState<DocumentReviewStatus>(initialWorkspace.documentReview ? "ready" : "idle");
   const [documentReviewNonce, setDocumentReviewNonce] = useState(0);
   const [documentBrief, setDocumentBrief] = useState<DocumentBrief | null>(initialWorkspace.documentBrief);
+  const [argumentCorrections, setArgumentCorrections] = useState<ArgumentCorrection[]>(initialWorkspace.argumentCorrections);
+  const [selectedArgumentId, setSelectedArgumentId] = useState<string | null>(null);
+  const [editingArgumentId, setEditingArgumentId] = useState<string | null>(null);
+  const [argumentCorrectionDraft, setArgumentCorrectionDraft] = useState("");
   const [revisionProposals, setRevisionProposals] = useState<RevisionProposal[]>(initialWorkspace.revisionProposals);
   const [assets, setAssets] = useState(initialWorkspace.assets);
   const [revisionStatus, setRevisionStatus] = useState<"idle" | "running" | "error">("idle");
@@ -222,6 +226,16 @@ export default function App() {
   }, [document]);
 
   const briefCustomized = !briefsMatch(documentBrief, documentReview?.brief ?? null);
+  const argumentCorrectionsById = useMemo(() => new Map(argumentCorrections.map((correction) => [correction.claimId, correction])), [argumentCorrections]);
+  const argumentImpactStart = useMemo(() => {
+    if (!documentReview || argumentCorrections.length === 0) return -1;
+    const correctedIds = new Set(argumentCorrections.map((correction) => correction.claimId));
+    return documentReview.argumentSpine.claims.findIndex((claim) => correctedIds.has(claim.id));
+  }, [argumentCorrections, documentReview]);
+  const selectedArgumentClaim = useMemo(
+    () => documentReview?.argumentSpine.claims.find((claim) => claim.id === selectedArgumentId) ?? null,
+    [documentReview, selectedArgumentId],
+  );
 
   useEffect(() => {
     briefCustomizedRef.current = briefCustomized;
@@ -259,13 +273,14 @@ export default function App() {
         documentReviewMode,
         documentReviewSignature: reviewedDocumentRef.current ? documentSignature(reviewedDocumentRef.current) : "",
         documentBrief,
+        argumentCorrections,
         revisionProposals,
         assets,
       };
       saveWorkspace(workspace);
     }, 350);
     return () => window.clearTimeout(saveTimer.current);
-  }, [activeDirective, ambientPaused, assets, dismissedFindingIds, document, documentBrief, documentReview, documentReviewMode, fileName, findingThreads, findings, research, researchMode, revisionProposals, sources]);
+  }, [activeDirective, ambientPaused, argumentCorrections, assets, dismissedFindingIds, document, documentBrief, documentReview, documentReviewMode, fileName, findingThreads, findings, research, researchMode, revisionProposals, sources]);
 
   useEffect(() => {
     window.clearTimeout(ambientTimer.current);
@@ -338,6 +353,9 @@ export default function App() {
         setDocumentReview(response.result);
         setDocumentReviewMode(response.mode);
         setDocumentBrief((current) => briefCustomizedRef.current && current ? current : response.result.brief);
+        setArgumentCorrections([]);
+        setSelectedArgumentId(null);
+        setEditingArgumentId(null);
         setRevisionProposals([]);
         setDocumentReviewStatus("ready");
       } catch {
@@ -379,6 +397,9 @@ export default function App() {
   const invalidateContextAnalysis = useCallback(() => {
     reviewedDocumentRef.current = "";
     setDocumentReviewNonce((value) => value + 1);
+    setArgumentCorrections([]);
+    setSelectedArgumentId(null);
+    setEditingArgumentId(null);
     setRevisionProposals([]);
     setRevisionStatus("idle");
     directivePromisesRef.current.clear();
@@ -736,18 +757,84 @@ export default function App() {
     setRevisionStatus("idle");
   }, [documentReview]);
 
+  const beginArgumentCorrection = useCallback((claim: ArgumentSpineClaim) => {
+    setSelectedArgumentId(claim.id);
+    setEditingArgumentId(claim.id);
+    setArgumentCorrectionDraft(argumentCorrectionsById.get(claim.id)?.revised ?? claim.text);
+  }, [argumentCorrectionsById]);
+
+  const saveArgumentCorrection = useCallback((claim: ArgumentSpineClaim) => {
+    const revised = argumentCorrectionDraft.trim();
+    if (!revised || revised === claim.text.trim()) {
+      setEditingArgumentId(null);
+      return;
+    }
+    const existing = argumentCorrectionsById.get(claim.id);
+    if (existing && revised === existing.original.trim()) {
+      setArgumentCorrections((current) => current.filter((item) => item.claimId !== claim.id));
+      setDocumentReview((current) => current ? {
+        ...current,
+        argumentSpine: {
+          ...current.argumentSpine,
+          claims: current.argumentSpine.claims.map((item) => item.id === claim.id ? { ...item, text: existing.original } : item),
+        },
+      } : current);
+      setEditingArgumentId(null);
+      setRevisionProposals([]);
+      setRevisionStatus("idle");
+      return;
+    }
+    const original = existing?.original ?? claim.text;
+    setArgumentCorrections((current) => [
+      ...current.filter((correction) => correction.claimId !== claim.id),
+      { claimId: claim.id, original, revised },
+    ]);
+    setDocumentReview((current) => current ? {
+      ...current,
+      argumentSpine: {
+        ...current.argumentSpine,
+        claims: current.argumentSpine.claims.map((item) => item.id === claim.id ? { ...item, text: revised } : item),
+      },
+    } : current);
+    setEditingArgumentId(null);
+    setRevisionProposals([]);
+    setRevisionStatus("idle");
+  }, [argumentCorrectionDraft, argumentCorrectionsById]);
+
+  const resetArgumentCorrection = useCallback((claimId: string) => {
+    const correction = argumentCorrectionsById.get(claimId);
+    if (!correction) return;
+    setArgumentCorrections((current) => current.filter((item) => item.claimId !== claimId));
+    setDocumentReview((current) => current ? {
+      ...current,
+      argumentSpine: {
+        ...current.argumentSpine,
+        claims: current.argumentSpine.claims.map((item) => item.id === claimId ? { ...item, text: correction.original } : item),
+      },
+    } : current);
+    setEditingArgumentId(null);
+    setRevisionProposals([]);
+    setRevisionStatus("idle");
+  }, [argumentCorrectionsById]);
+
   const prepareRevisionProposals = useCallback(async () => {
-    if (!documentBrief || revisionStatus === "running") return;
+    if (!documentBrief || !documentReview || revisionStatus === "running") return;
     setRevisionStatus("running");
     try {
-      const response = await requestRevisionProposals({ document, brief: documentBrief, context: providedContext });
+      const response = await requestRevisionProposals({
+        document,
+        brief: documentBrief,
+        argumentSpine: documentReview.argumentSpine,
+        argumentCorrections,
+        context: providedContext,
+      });
       if (documentRef.current !== document) return;
       setRevisionProposals(response.result.proposals);
       setRevisionStatus("idle");
     } catch {
       if (documentRef.current === document) setRevisionStatus("error");
     }
-  }, [document, documentBrief, providedContextSignature, revisionStatus]);
+  }, [argumentCorrections, document, documentBrief, documentReview, providedContextSignature, revisionStatus]);
 
   const clearDocumentContext = useCallback(() => {
     setFindings([]);
@@ -764,6 +851,9 @@ export default function App() {
     setDocumentReviewMode(null);
     setDocumentReviewStatus("idle");
     setDocumentBrief(null);
+    setArgumentCorrections([]);
+    setSelectedArgumentId(null);
+    setEditingArgumentId(null);
     setRevisionProposals([]);
     setRevisionStatus("idle");
     reviewedDocumentRef.current = "";
@@ -1080,6 +1170,7 @@ export default function App() {
             assets={assets}
             findings={findings}
             appliedChangeHighlight={appliedChangeHighlight}
+            argumentFocus={selectedArgumentClaim ? { id: selectedArgumentClaim.id, excerpt: selectedArgumentClaim.excerpt } : null}
             onFindingPositionsChange={handleFindingPositions}
           />
 
@@ -1397,9 +1488,96 @@ export default function App() {
             {documentReview && documentBrief && (
               <>
                 <p className="shelf-intro review-intro">
-                  Margin inferred this working brief from the draft. Edit it to test a different intention.
+                  Margin’s current reading of the draft is inspectable. Correct the model before asking it to change the work.
                   {documentReviewMode === "demo" && <span className="demo-label"> Demo</span>}
                 </p>
+
+                <section className="argument-spine" aria-labelledby="argument-spine-title">
+                  <div className="review-section-heading argument-spine-heading">
+                    <span className="source-group-label" id="argument-spine-title">Argument spine</span>
+                    <small>{documentReview.argumentSpine.claims.length} steps</small>
+                  </div>
+                  <p className="argument-spine-reading"><GitBranch size={13} />{documentReview.argumentSpine.reading}</p>
+
+                  <div className="argument-spine-list">
+                    {documentReview.argumentSpine.claims.map((claim, index) => {
+                      const correction = argumentCorrectionsById.get(claim.id);
+                      const affected = argumentImpactStart >= 0 && index >= argumentImpactStart;
+                      const editing = editingArgumentId === claim.id;
+                      const selected = selectedArgumentId === claim.id;
+                      const assessmentLabel = {
+                        grounded: "Grounded",
+                        developing: "Developing",
+                        contested: "In tension",
+                        open: "Open",
+                      }[claim.assessment];
+                      return (
+                        <div className="argument-spine-step" key={claim.id}>
+                          {index > 0 && (
+                            <div className="argument-relationship" aria-label={`Relationship: ${claim.relationship?.replace("-", " ") ?? "continues"}`}>
+                              <span>{claim.relationship?.replace("-", " ") ?? "continues"}</span>
+                            </div>
+                          )}
+                          <article className={`argument-claim ${selected ? "selected" : ""} ${correction ? "corrected" : ""} ${affected && !correction ? "affected" : ""}`}>
+                            <button
+                              className="argument-claim-jump"
+                              onClick={() => setSelectedArgumentId(selected ? null : claim.id)}
+                              aria-pressed={selected}
+                              aria-label={`Locate ${claim.role} in the draft: ${claim.text}`}
+                              type="button"
+                            >
+                              <span className="argument-step-number">{String(index + 1).padStart(2, "0")}</span>
+                              <span className="argument-claim-copy">
+                                <span className="argument-claim-meta">
+                                  <span>{claim.role}</span>
+                                  <span className={`argument-assessment ${claim.assessment}`}>{assessmentLabel}</span>
+                                  {correction && <span className="writer-corrected">Writer corrected</span>}
+                                  {!correction && affected && <span className="argument-affected">Reconsider</span>}
+                                </span>
+                                <strong>{claim.text}</strong>
+                                <small>{claim.note}</small>
+                              </span>
+                              <LocateFixed size={12} />
+                            </button>
+
+                            {correction && !editing && (
+                              <p className="argument-original"><span>Margin first read</span>{correction.original}</p>
+                            )}
+
+                            {editing ? (
+                              <form className="argument-correction" onSubmit={(event) => { event.preventDefault(); saveArgumentCorrection(claim); }}>
+                                <label htmlFor={`argument-correction-${claim.id}`}>Correct Margin’s reading</label>
+                                <textarea
+                                  id={`argument-correction-${claim.id}`}
+                                  value={argumentCorrectionDraft}
+                                  onChange={(event) => setArgumentCorrectionDraft(event.target.value)}
+                                  rows={4}
+                                  autoFocus
+                                />
+                                <div>
+                                  <button onClick={() => setEditingArgumentId(null)} type="button">Cancel</button>
+                                  <button className="primary" disabled={!argumentCorrectionDraft.trim()} type="submit">Keep this reading</button>
+                                </div>
+                              </form>
+                            ) : (
+                              <div className="argument-claim-actions">
+                                <button onClick={() => beginArgumentCorrection(claim)} type="button"><Pencil size={10} /> Correct</button>
+                                {correction && <button onClick={() => resetArgumentCorrection(claim.id)} type="button"><RotateCcw size={10} /> Restore</button>}
+                              </div>
+                            )}
+                          </article>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {argumentCorrections.length > 0 && (
+                    <div className="argument-impact" role="status">
+                      <GitBranch size={13} />
+                      <p><strong>{argumentCorrections.length === 1 ? "One correction changes the reading from this point forward." : `${argumentCorrections.length} corrections now shape Margin’s reading.`}</strong><span>Downstream claims are marked for reconsideration. Trace implications to prepare a document-level response.</span></p>
+                    </div>
+                  )}
+                </section>
 
                 <div className="brief-heading">
                   <span className="source-group-label">Working brief</span>
@@ -1427,7 +1605,7 @@ export default function App() {
                   type="button"
                 >
                   {revisionStatus === "running" ? <LoaderCircle className="spin" size={13} /> : <FileSearch size={13} />}
-                  {revisionStatus === "running" ? "Preparing revision plan" : briefCustomized ? "Review changed brief" : "Propose document changes"}
+                  {revisionStatus === "running" ? "Tracing implications" : argumentCorrections.length > 0 ? "Trace implications" : briefCustomized ? "Review changed brief" : "Propose document changes"}
                 </button>
                 {revisionStatus === "error" && <p className="review-error">Margin couldn’t prepare a revision plan. Your draft was not changed.</p>}
 

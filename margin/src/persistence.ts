@@ -19,6 +19,7 @@ export function loadWorkspace(fallbackDocument: string): WorkspaceState {
       );
       return { ...finding, resolution: looksApplied ? "applied" as const : "acknowledged" as const };
     });
+    const documentReview = value.documentReview?.argumentSpine ? value.documentReview : null;
     return {
       version: 1,
       document: value.document,
@@ -31,10 +32,11 @@ export function loadWorkspace(fallbackDocument: string): WorkspaceState {
       researchMode: value.researchMode ?? null,
       activeDirective: value.activeDirective ?? null,
       ambientPaused: Boolean(value.ambientPaused),
-      documentReview: value.documentReview ?? null,
-      documentReviewMode: value.documentReviewMode ?? null,
-      documentReviewSignature: typeof value.documentReviewSignature === "string" ? value.documentReviewSignature : "",
-      documentBrief: value.documentBrief ?? value.documentReview?.brief ?? null,
+      documentReview,
+      documentReviewMode: documentReview ? value.documentReviewMode ?? null : null,
+      documentReviewSignature: documentReview && typeof value.documentReviewSignature === "string" ? value.documentReviewSignature : "",
+      documentBrief: value.documentBrief ?? documentReview?.brief ?? null,
+      argumentCorrections: Array.isArray(value.argumentCorrections) ? value.argumentCorrections : [],
       revisionProposals: Array.isArray(value.revisionProposals) ? value.revisionProposals : [],
       assets: Array.isArray(value.assets) ? value.assets : [],
     };
@@ -55,6 +57,7 @@ export function loadWorkspace(fallbackDocument: string): WorkspaceState {
       documentReviewMode: null,
       documentReviewSignature: "",
       documentBrief: null,
+      argumentCorrections: [],
       revisionProposals: [],
       assets: [],
     };

@@ -31,6 +31,7 @@ The primary thread records implementation, operation, visual inspection, user te
 - ambient local findings anchored to document scroll position;
 - visible analysis status while findings and document review are prepared;
 - inferred purpose, reader, thesis, and voice plus whole-draft editorial notes;
+- an exact-anchored argument spine with writer corrections, visible downstream dependencies, and correction-aware revision planning;
 - editable document briefs and document-wide revision proposals;
 - per-finding discussion, refinement, dismissal, resolution, and visible applied diffs;
 - add/remove file and URL context plus discovered-source provenance;
@@ -68,8 +69,8 @@ The runtime code explicitly uses GPT-5.6 models for:
 1. **Research:** GPT-5.6 with web search and schema-constrained sourced results.
 2. **Editorial observation:** GPT-5.6 Terra for Challenge, Connect, and ambient Shift/Tension/Open-thread findings.
 3. **Issue discussion:** GPT-5.6 Terra maintains evolving issue and proposal state across writer responses.
-4. **Document review:** GPT-5.6 Terra infers the working brief and provides whole-draft structural, development, tension, and style notes.
-5. **Revision planning:** GPT-5.6 Terra proposes reviewable document-wide changes against an editable brief.
+4. **Document review:** GPT-5.6 Terra infers the working brief, extracts a three-to-seven-step exact-anchored argument spine, and provides whole-draft structural, development, tension, and style notes.
+5. **Revision planning:** GPT-5.6 Terra proposes reviewable document-wide changes against an editable brief, the extracted argument, and authoritative corrections supplied by the writer.
 6. **Computed media:** GPT-5.6 produces validated chart, diagram, retrieved-image, and safe widget specifications.
 7. **Image planning:** GPT-5.6 prepares the editorial brief and accessibility metadata before generation by the OpenAI image model.
 

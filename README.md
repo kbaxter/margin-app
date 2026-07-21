@@ -2,7 +2,7 @@
 
 **A serious writing environment where AI behaves like an editor: beside the draft, accountable to sources, and always under the writer’s control.**
 
-Margin is an OpenAI Build Week project for the **Work & Productivity** track. It combines a typography-first Markdown editor with ambient editorial findings, document-level review, issue discussions, and `#[…]` directives that prepare sourced tables, charts, diagrams, images, and interactive widgets directly in the draft.
+Margin is an OpenAI Build Week project for the **Work & Productivity** track. It combines a typography-first Markdown editor with ambient editorial findings, an inspectable argument spine, issue discussions, and `#[…]` directives that prepare sourced tables, charts, diagrams, images, and interactive widgets directly in the draft.
 
 The product’s governing idea is simple: AI should help a writer see and develop the work without becoming the place where the writing happens.
 
@@ -21,7 +21,7 @@ These submission links identify the public build and its primary Codex build tas
 2. Notice the visible “Reading draft” / “Finding threads” state while Margin prepares local and document-level findings.
 3. Scroll to a prepared `#[research …]` or `#[chart …]` block and choose **Insert**. The directive becomes ordinary Markdown with an intentional inline source caption.
 4. Change a rendered chart style, edit a rendered table cell, or adjust an inserted widget. The document remains writable around the computed media.
-5. Open **Review** to inspect Margin’s inferred purpose, reader, thesis, voice, and whole-draft notes.
+5. Open **Review** to inspect Margin’s argument spine. Select a claim to locate its basis in the draft, then correct Margin’s reading and trace the consequences through later claims.
 6. Open a local finding, choose **Discuss**, and push back on the diagnosis or proposal. Apply a proposed change to see the edited range and diff.
 7. Open **Context** to add or remove files and URLs and inspect sources discovered during research.
 8. Choose **Save Markdown**. Authored prose and frozen research remain portable Markdown; richer assets export beside it.
@@ -29,7 +29,7 @@ These submission links identify the public build and its primary Codex build tas
 ## Why Margin is different
 
 - **The document stays primary.** There is no mandatory prompt, agent thread, or setup interview before writing.
-- **AI observations remain reviewable.** Margin identifies tensions, shifts, open threads, and document-level problems without silently rewriting prose.
+- **AI observations remain reviewable.** Margin identifies tensions, shifts, open threads, and the document’s argument without silently rewriting prose. The writer can correct its reading before asking for changes.
 - **Research becomes writing material.** `#[…]` directives precompute after a pause, then replace themselves in place with sourced Markdown or portable assets.
 - **Disagreement is part of the workflow.** A finding can be discussed, refined, dismissed, resolved, or applied with a visible diff.
 - **The exit is ordinary Markdown.** Margin’s intelligence accumulates around the draft without trapping the draft in Margin.
@@ -38,7 +38,7 @@ These submission links identify the public build and its primary Codex build tas
 
 Margin uses GPT-5.6 as product infrastructure, not decoration:
 
-- GPT-5.6 Terra prepares restrained local observations, issue discussions, inferred document briefs, whole-draft review, and revision proposals.
+- GPT-5.6 Terra prepares restrained local observations, issue discussions, exact-anchored argument spines, inferred document briefs, whole-draft review, and revision proposals that honor writer corrections.
 - GPT-5.6 with web search prepares publication-ready research and computed media from primary sources.
 - Structured Outputs constrain every model-backed result before it enters editor state.
 - Generated images use a GPT-5.6 editorial brief followed by the OpenAI image model.
@@ -86,7 +86,7 @@ cd margin
 npm run verify
 ```
 
-This runs 26 unit and API smoke tests, type-checks the client and server, and produces the Vite production bundle.
+This runs 28 unit and API smoke tests, type-checks the client and server, and produces the Vite production bundle.
 
 ## Production deployment
 

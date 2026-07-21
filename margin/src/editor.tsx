@@ -42,6 +42,11 @@ export interface AppliedChangeHighlight {
   toOffset: number;
 }
 
+export interface ArgumentFocus {
+  id: string;
+  excerpt: string;
+}
+
 type DirectiveControlState = DirectiveControl & {
   onRun: (directive: Directive) => void;
   onFormatChange: (directive: Directive, format: ComputedFormat) => void;
@@ -69,6 +74,7 @@ interface EditorProps {
   assets: DocumentAsset[];
   findings: Finding[];
   appliedChangeHighlight: AppliedChangeHighlight | null;
+  argumentFocus: ArgumentFocus | null;
   onFindingPositionsChange: (positions: FindingPosition[]) => void;
 }
 
@@ -466,6 +472,28 @@ const appliedChangeHighlightField = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
+const setArgumentFocus = StateEffect.define<{ from: number; to: number } | null>();
+
+const argumentFocusField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(decorations, transaction) {
+    let next = decorations.map(transaction.changes);
+    for (const effect of transaction.effects) {
+      if (!effect.is(setArgumentFocus)) continue;
+      next = effect.value
+        ? Decoration.set([
+            Decoration.mark({
+              class: "cm-argument-focus",
+              attributes: { "data-argument-focus": "true" },
+            }).range(effect.value.from, effect.value.to),
+          ])
+        : Decoration.none;
+    }
+    return next;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
 const highlightStyle = HighlightStyle.define([
   { tag: tags.heading, color: "#1f2f3a", fontWeight: "650" },
   { tag: tags.emphasis, fontStyle: "italic" },
@@ -487,6 +515,7 @@ export default function Editor({
   assets,
   findings,
   appliedChangeHighlight,
+  argumentFocus,
   onFindingPositionsChange,
 }: EditorProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -555,6 +584,7 @@ export default function Editor({
         syntaxHighlighting(highlightStyle),
         directiveControlField,
         appliedChangeHighlightField,
+        argumentFocusField,
         markdownTableRenderer,
         documentAssetRenderer,
         placeholder("Start writing…"),
@@ -664,6 +694,27 @@ export default function Editor({
       ],
     });
   }, [appliedChangeHighlight, value]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    if (!argumentFocus) {
+      view.dispatch({ effects: setArgumentFocus.of(null) });
+      return;
+    }
+    const source = view.state.doc.toString();
+    const from = source.indexOf(argumentFocus.excerpt);
+    if (from < 0) {
+      view.dispatch({ effects: setArgumentFocus.of(null) });
+      return;
+    }
+    view.dispatch({
+      effects: [
+        setArgumentFocus.of({ from, to: from + argumentFocus.excerpt.length }),
+        EditorView.scrollIntoView(from, { y: "center", yMargin: 96 }),
+      ],
+    });
+  }, [argumentFocus, value]);
 
   return <div className="editor-host" ref={host} />;
 }

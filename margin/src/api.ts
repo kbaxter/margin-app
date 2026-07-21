@@ -1,4 +1,4 @@
-import type { AmbientResult, ApiEnvelope, ComputedArtifact, ComputedFormat, DocumentBrief, DocumentReviewResult, FindingDiscussionResult, FindingKind, FindingResolutionProposal, FindingThreadMessage, ObservationResult, ResearchResult, RevisionProposalResult, Source } from "./types";
+import type { AmbientResult, ApiEnvelope, ArgumentCorrection, ArgumentSpine, ComputedArtifact, ComputedFormat, DocumentBrief, DocumentReviewResult, FindingDiscussionResult, FindingKind, FindingResolutionProposal, FindingThreadMessage, ObservationResult, ResearchResult, RevisionProposalResult, Source } from "./types";
 
 type ProvidedContext = Pick<Source, "title" | "detail" | "url" | "content">;
 
@@ -33,6 +33,8 @@ interface DocumentReviewRequest {
 interface RevisionProposalRequest {
   document: string;
   brief: DocumentBrief;
+  argumentSpine: ArgumentSpine;
+  argumentCorrections: ArgumentCorrection[];
   context: ProvidedContext[];
 }
 

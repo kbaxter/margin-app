@@ -266,8 +266,32 @@ const DocumentReviewRequest = z.object({
   context: z.array(ProvidedContext).max(20).default([]),
 });
 
+const ArgumentSpineClaim = z.object({
+  id: z.string(),
+  role: z.enum(["premise", "development", "hinge", "conclusion"]),
+  text: z.string(),
+  excerpt: z.string(),
+  relationship: z.enum(["opens", "supports", "depends-on", "complicates", "resolves"]).nullable(),
+  assessment: z.enum(["grounded", "developing", "contested", "open"]),
+  note: z.string(),
+});
+
+const ArgumentSpine = z.object({
+  reading: z.string(),
+  // The model is asked for 3–7 steps, but exact-anchor normalization may
+  // discard a malformed step before the result returns to the client.
+  claims: z.array(ArgumentSpineClaim).min(1).max(7),
+});
+
+const ArgumentCorrection = z.object({
+  claimId: z.string(),
+  original: z.string(),
+  revised: z.string(),
+});
+
 const DocumentReviewResult = z.object({
   brief: DocumentBrief,
+  argumentSpine: ArgumentSpine,
   notes: z.array(z.object({
     id: z.string(),
     category: z.enum(["structure", "development", "tension", "style"]),
@@ -279,6 +303,8 @@ const DocumentReviewResult = z.object({
 const RevisionProposalRequest = z.object({
   document: z.string().min(400).max(120_000),
   brief: DocumentBrief,
+  argumentSpine: ArgumentSpine,
+  argumentCorrections: z.array(ArgumentCorrection).max(7).default([]),
   context: z.array(ProvidedContext).max(20).default([]),
 });
 
@@ -494,6 +520,27 @@ function demoAmbient(document: string, existingIssueKeys: string[]) {
     .map(({ applies: _applies, ...finding }) => finding);
 }
 
+function genericDemoSpine(document: string) {
+  const passages = document
+    .split(/\n\s*\n/)
+    .map((passage) => passage.trim())
+    .filter((passage) => passage.length >= 35 && !/^(#|Sources:|\d+\.)/.test(passage) && !passage.includes("#["))
+    .slice(0, 4);
+  while (passages.length < 3) passages.push(document.slice(passages.length * 80, passages.length * 80 + 180).trim());
+  return {
+    reading: "The draft moves from its initial frame through a developing consequence toward a more conditional conclusion.",
+    claims: passages.map((excerpt, index) => ({
+      id: `argument-step-${index + 1}`,
+      role: (index === 0 ? "premise" : index === passages.length - 1 ? "conclusion" : index === 2 ? "hinge" : "development") as "premise" | "development" | "hinge" | "conclusion",
+      text: excerpt.length > 150 ? `${excerpt.slice(0, 147).trim()}…` : excerpt,
+      excerpt,
+      relationship: (index === 0 ? null : index === 1 ? "supports" : index === 2 ? "complicates" : "resolves") as "supports" | "complicates" | "resolves" | null,
+      assessment: (index === passages.length - 1 ? "open" : "developing") as "open" | "developing",
+      note: index === passages.length - 1 ? "The draft points toward this conclusion but leaves its final test open." : "This step is present in the draft and still has room for stronger support.",
+    })),
+  };
+}
+
 function demoDocumentReview(document: string) {
   const ternus = /John Ternus/i.test(document);
   return ternus ? {
@@ -502,6 +549,56 @@ function demoDocumentReview(document: string) {
       audience: "Apple-literate readers who follow the company’s products, leadership, and institutional culture.",
       thesis: "The strongest argument for Ternus is not succession gossip but the way his career fits what Apple now needs from its next era.",
       voice: "Measured, observant, and skeptical of the easy narrative; informed without sounding institutional.",
+    },
+    argumentSpine: {
+      reading: "The essay turns Apple’s succession choice into an argument about whether products or services remain the company’s center of gravity.",
+      claims: [
+        {
+          id: "product-company",
+          role: "premise" as const,
+          text: "Apple remains a product company with an exceptional services business attached to its products.",
+          excerpt: "It is not. Apple is a product company with an exceptional services business attached to the products.",
+          relationship: null,
+          assessment: "grounded" as const,
+          note: "The draft states this premise directly and supports it with the relationship between devices, installed base, and services.",
+        },
+        {
+          id: "relationship-begins-with-object",
+          role: "development" as const,
+          text: "The customer relationship begins with a desirable physical object, not membership in an installed base.",
+          excerpt: "A customer does not wake up wanting to join Apple’s installed base.",
+          relationship: "supports" as const,
+          assessment: "grounded" as const,
+          note: "This is the causal foundation for the product-first account of Apple’s services business.",
+        },
+        {
+          id: "order-is-strategy",
+          role: "hinge" as const,
+          text: "Apple’s ecosystem works when products lead and services deepen their value; reversing that order makes it extractive.",
+          excerpt: "The order is the strategy: make a device worth buying; make the devices work better together; offer services that deepen the value of owning them.",
+          relationship: "depends-on" as const,
+          assessment: "contested" as const,
+          note: "This is the essay’s most consequential inference, but the financial evidence does not by itself establish the direction of causality.",
+        },
+        {
+          id: "ternus-integrated-systems",
+          role: "development" as const,
+          text: "Ternus’s hardware background gives him a useful understanding of Apple as an integrated system.",
+          excerpt: "Still, hardware engineering is an unusually good place from which to understand modern Apple.",
+          relationship: "supports" as const,
+          assessment: "developing" as const,
+          note: "The essay explains why hardware is integrative, though it has less direct evidence about Ternus’s judgment across every discipline.",
+        },
+        {
+          id: "appointment-is-bet",
+          role: "conclusion" as const,
+          text: "Choosing Ternus is a bet that intelligence and services still require a great object at the center.",
+          excerpt: "It is a bet that both still need a great object at the center.",
+          relationship: "resolves" as const,
+          assessment: "open" as const,
+          note: "The conclusion is coherent with the spine, while the board’s actual reasoning remains necessarily inferential.",
+        },
+      ],
     },
     notes: [
       {
@@ -530,6 +627,7 @@ function demoDocumentReview(document: string) {
       thesis: "The apparent story is less important than the underlying change in incentives and relationships.",
       voice: "Measured, precise, and conversational, with skepticism reserved for the argument rather than the reader.",
     },
+    argumentSpine: genericDemoSpine(document),
     notes: [
       {
         id: "consequence-underexplored",
@@ -547,10 +645,9 @@ function demoDocumentReview(document: string) {
   };
 }
 
-function demoRevisionProposals(document: string) {
+function demoRevisionProposals(document: string, corrections: Array<{ original: string; revised: string }> = []) {
   const ternus = /John Ternus/i.test(document);
-  return {
-    proposals: ternus ? [
+  const proposals = ternus ? [
       {
         id: "add-board-standard",
         kind: "content" as const,
@@ -592,6 +689,20 @@ function demoRevisionProposals(document: string) {
         rationale: "The close currently echoes the frame instead of changing the reader’s understanding.",
         suggestion: "Use the ending to name the unresolved question or decision produced by the argument.",
       },
+    ];
+  if (corrections.length === 0) return { proposals };
+  const correction = corrections[corrections.length - 1];
+  return {
+    proposals: [
+      {
+        id: "trace-writer-correction",
+        kind: "structural" as const,
+        title: "Carry the corrected claim through the argument",
+        target: "The corrected claim and every later step that depends on it",
+        rationale: `The writer replaced “${correction.original}” with “${correction.revised}”. The later reasoning should now be tested against that more precise claim.`,
+        suggestion: "Revisit each downstream transition in order. Preserve passages that still follow, qualify claims that became too strong, and make the corrected relationship explicit at the first hinge.",
+      },
+      ...proposals.slice(0, 2),
     ],
   };
 }
@@ -1058,6 +1169,9 @@ app.post("/api/document-review", async (request, response) => {
           content: [
             "You are Margin’s document-level editor. Read the draft as a whole, not paragraph by paragraph.",
             "Infer the draft’s purpose, intended audience, central thesis, and current voice. Describe what is on the page, not an idealized version.",
+            "Build an argument spine of three to seven consequential claims in document order. It should expose the reasoning that connects the opening premise to the conclusion, not summarize sections.",
+            "For every spine claim, excerpt must be a short distinctive exact substring of the document. The first relationship must be null; every later relationship describes how that claim follows from the previous one.",
+            "Use assessment to distinguish claims that are grounded, still developing, meaningfully contested by the draft, or deliberately open. The note should explain that assessment without praising or line-editing.",
             "Then return zero to four unusually useful whole-draft notes about structure, under-developed reasoning, consequential tensions or contradictions, and voice consistency.",
             "Do not line-edit, rewrite prose, praise the writer, summarize every section, or repeat local observations.",
             "A note should change how the writer sees or shapes the entire piece. Prefer silence to generic advice.",
@@ -1072,7 +1186,12 @@ app.post("/api/document-review", async (request, response) => {
     });
 
     if (!result.output_parsed) throw new Error("The model returned no document review.");
-    response.json({ mode: "live", result: result.output_parsed });
+    const parsedResult = result.output_parsed;
+    const claims = parsedResult.argumentSpine.claims.filter((claim) => parsed.data.document.includes(claim.excerpt));
+    response.json({ mode: "live", result: {
+      ...parsedResult,
+      argumentSpine: { ...parsedResult.argumentSpine, claims },
+    } });
   } catch (error) {
     logProviderError("document review", error);
     markProviderUnavailable(error);
@@ -1093,12 +1212,20 @@ app.post("/api/revision-proposals", async (request, response) => {
 
   const client = getClient();
   if (!client) {
-    response.json({ mode: "demo", result: demoRevisionProposals(parsed.data.document) });
+    response.json({ mode: "demo", result: demoRevisionProposals(parsed.data.document, parsed.data.argumentCorrections) });
     return;
   }
 
   try {
-    const { brief, document } = parsed.data;
+    const { brief, document, argumentSpine, argumentCorrections } = parsed.data;
+    const spineText = argumentSpine.claims.map((claim, index) => {
+      const correction = argumentCorrections.find((item) => item.claimId === claim.id);
+      const currentText = correction?.revised ?? claim.text;
+      return `${index + 1}. [${claim.role}; ${claim.assessment}] ${currentText}${claim.relationship ? ` — ${claim.relationship} the previous claim` : ""}`;
+    }).join("\n");
+    const correctionText = argumentCorrections.length > 0
+      ? argumentCorrections.map((correction) => `- Writer corrected “${correction.original}” to “${correction.revised}”.`).join("\n")
+      : "None.";
     const result = await client.responses.parse({
       model: process.env.MARGIN_OBSERVATION_MODEL ?? "gpt-5.6-terra",
       reasoning: { effort: "medium" },
@@ -1108,6 +1235,8 @@ app.post("/api/revision-proposals", async (request, response) => {
           content: [
             "You are Margin’s document-level editor. Compare the existing draft with the writer’s stated editorial brief.",
             "Return one to four concrete, reviewable proposals that would bring the whole document into closer alignment with that brief.",
+            "The argument spine is Margin’s inspectable model of the draft. Writer corrections to that model are authoritative, even when they differ from the current prose.",
+            "When corrections exist, trace their consequences through later claims and prioritize proposals that repair relationships made weaker, stronger, or newly conditional by the correction.",
             "Proposals may be structural, content-related, or about consistent style. They are editorial plans, not replacement prose.",
             "Never rewrite the draft and never claim to have changed it. Name a precise section or passage as the target when possible.",
             "Prioritize changes with consequences across the document. Avoid generic advice and paragraph-level copy edits.",
@@ -1117,7 +1246,7 @@ app.post("/api/revision-proposals", async (request, response) => {
         },
         {
           role: "user",
-          content: `EDITORIAL BRIEF\nPurpose: ${brief.purpose}\nAudience: ${brief.audience}\nThesis: ${brief.thesis}\nVoice: ${brief.voice}\n\nWRITER-PROVIDED CONTEXT\n${formatProvidedContext(parsed.data.context)}\n\nDOCUMENT\n${document}`,
+          content: `EDITORIAL BRIEF\nPurpose: ${brief.purpose}\nAudience: ${brief.audience}\nThesis: ${brief.thesis}\nVoice: ${brief.voice}\n\nARGUMENT SPINE\n${spineText}\n\nWRITER CORRECTIONS TO MARGIN’S READING\n${correctionText}\n\nWRITER-PROVIDED CONTEXT\n${formatProvidedContext(parsed.data.context)}\n\nDOCUMENT\n${document}`,
         },
       ],
       text: { format: zodTextFormat(RevisionProposalResult, "margin_revision_proposals") },
@@ -1129,7 +1258,7 @@ app.post("/api/revision-proposals", async (request, response) => {
     logProviderError("revision proposals", error);
     markProviderUnavailable(error);
     if (isDemoDocument(parsed.data.document)) {
-      response.json({ mode: "demo", result: demoRevisionProposals(parsed.data.document) });
+      response.json({ mode: "demo", result: demoRevisionProposals(parsed.data.document, parsed.data.argumentCorrections) });
       return;
     }
     response.status(502).json({ error: "Margin could not prepare revision proposals." });
