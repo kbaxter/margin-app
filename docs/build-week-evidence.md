@@ -6,7 +6,7 @@ This file is both the judging narrative and the disclosure record required for a
 
 - Primary Codex `/feedback` Session ID: **ADD BEFORE SUBMISSION**
 - Repository URL: **ADD BEFORE SUBMISSION**
-- First submission-period commit: **ADD SHA AND TIMESTAMP**
+- First submission-period commit: `23c0ba8812f9731c1a4b93ddcd1ffb502cabe45d` — July 20, 2026 at 4:54:11 PM PDT
 - Final tested commit: **ADD SHA AND TIMESTAMP**
 - Live demo URL: **ADD BEFORE SUBMISSION**
 - Public YouTube demo: **ADD BEFORE SUBMISSION**
