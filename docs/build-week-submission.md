@@ -38,7 +38,7 @@ Margin is a calm, typography-first Markdown editor. GPT-5.6 works in two modes.
 
 As an editor, it identifies consequential shifts, tensions, and open threads. Each observation is anchored to the passage that prompted it. The document review presents Margin’s interpretation as an argument spine: three to seven claims from premise to conclusion, each linked to an exact passage and assessed as grounded, developing, contested, or open. The writer can correct a claim and see which later claims depend on it. Margin then uses that correction to prepare a revision plan. Local findings can be discussed, refined, dismissed, resolved, or applied with a visible diff. Authored prose changes only after an explicit action.
 
-As a researcher, it responds to `#[…]` directives placed in the prose. A directive can request a sourced table, chart, diagram, editorial image, or interactive widget. Margin begins preparing the result after the writer pauses. **Insert** replaces the directive with Markdown and portable assets, including concise source captions and static fallbacks.
+The same `#[…]` syntax also delegates work. A plain instruction acts on the paragraph where it appears: verify a quotation, add a citation, tighten a transition, or handle another bounded edit. Margin works after the writer pauses and returns a unified inline diff with Apply and Discard controls. Instructions prefixed with `research`, `chart`, `diagram`, `image`, or `widget` prepare sourced material and computed media. **Insert** replaces those directives with Markdown and portable assets, including concise source captions and static fallbacks.
 
 The saved document remains Markdown. Margin’s analysis stays with the application; the writer’s work remains useful outside it.
 
@@ -52,7 +52,7 @@ Charts, diagrams, and widgets are serialized as portable assets with editable JS
 
 ### How GPT-5.6 is used
 
-GPT-5.6 performs the work that requires interpretation. It researches the web with a preference for primary sources, returns validated specifications for computed media, identifies local findings, extracts the argument spine, maintains issue discussions, and plans document-wide revisions from the editable brief and the writer’s corrections.
+GPT-5.6 performs the work that requires interpretation. It researches the web with a preference for primary sources, handles bounded editorial tasks left inside the draft, returns validated specifications for computed media, identifies local findings, extracts the argument spine, maintains issue discussions, and plans document-wide revisions from the editable brief and the writer’s corrections.
 
 Generated images use a GPT-5.6 editorial brief and accessibility metadata before the OpenAI image model creates the final asset.
 
@@ -75,9 +75,10 @@ Live research posed a different problem. Web work takes time, and the finished r
 - An inspectable argument spine whose claims link to exact passages and accept writer corrections.
 - Whole-document review with an editable purpose, reader, thesis, and voice brief.
 - Research that precomputes after a pause and inserts exactly where requested.
+- In-draft editorial tasks that run in the background and return reviewable diffs with source provenance when needed.
 - Tables, charts, diagrams, editorial images, and genuinely interactive widgets with portable fallbacks.
 - Reviewable issue discussions and explicit applied-change diffs.
-- A server-only OpenAI boundary, deterministic fallback, 28 automated checks, production build, and public deployment.
+- A server-only OpenAI boundary, deterministic fallback, 34 automated checks, production build, and public deployment.
 
 ### What we learned
 
@@ -96,11 +97,11 @@ No account, API key, or payment is required.
 1. Open [margin-m486.onrender.com](https://margin-m486.onrender.com) in a current desktop Chrome or Safari browser. A free Render instance may need a short cold start.
 2. Choose **Apple’s Next CEO Is a Hardware Engineer** from the document-title menu.
 3. Notice the reading indicator and anchored margin findings. Open **Review**, choose a claim in the argument spine to locate its exact basis, then choose **Correct** and revise Margin’s reading. Later claims become **Reconsider**; choose **Trace implications** to see the correction carried into a document-level plan.
-4. Scroll to a prepared `#[research …]` block. Inspect its sources, then choose **Insert** to replace the directive in place.
-5. Change the prepared chart style or diagram direction and drag a slider in the widget preview.
-6. Open a margin finding, choose **Discuss**, and respond to the diagnosis or proposal. Apply a proposed change and select the completed finding to inspect the diff.
-7. Open **Context** to add or remove a URL or small text file and inspect sources discovered during research.
-8. Choose **Save Markdown** to export the document.
+4. Add an unprefixed `#[…]` instruction at the end of a paragraph, such as a request for a citation. Review the prepared inline diff, then choose **Apply edit** or **Discard**.
+5. Scroll to a prepared `#[research …]` block. Inspect its sources, then choose **Insert** to replace the directive in place.
+6. Change the prepared chart style or diagram direction and drag a slider in the widget preview.
+7. Open a margin finding, choose **Discuss**, and respond to the diagnosis or proposal. Apply a proposed change and select the completed finding to inspect the diff.
+8. Open **Context** to inspect discovered sources, then choose **Save Markdown** to export the document.
 
 Live model-backed behavior is funded by the entrant. The included Apple walkthrough also has a labeled deterministic fallback, so the editor remains testable if the model service is temporarily unavailable.
 
@@ -110,7 +111,7 @@ Use three clean 16:9 images without browser chrome:
 
 1. **Hero — The document at the center.** The Ternus article with two anchored margin findings visible.
 2. **Research becomes part of the draft.** A prepared sourced table immediately before insertion, showing the directive, preview, and Insert control.
-3. **An edit with a record.** An open finding with its proposal and a visible before/after diff.
+3. **Delegation with a receipt.** An in-draft citation task with its source, unified diff, and Apply/Discard controls.
 
 Suggested cover caption: **“Research in place. Editorial judgment in the margin. The draft remains yours.”**
 

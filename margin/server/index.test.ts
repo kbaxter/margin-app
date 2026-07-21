@@ -84,6 +84,42 @@ test("credential-free mode clearly rejects unsupported live research", async () 
   });
 });
 
+test("an in-draft citation task returns a reviewable anchored edit", async () => {
+  await withServer(async (origin) => {
+    const target = "Licklider found that much of his time was spent preparing to think.";
+    const response = await post(origin, "/api/editorial-task", {
+      directive: "for this paragraph, add a citation to the source of the Licklider quote",
+      target,
+      document: `# Inspiration\n\n${target}`,
+      context: [],
+    });
+    assert.equal(response.status, 200);
+    const payload = await response.json() as {
+      mode: string;
+      result: { kind: string; before: string; after: string; sources: Array<{ url: string }> };
+    };
+    assert.equal(payload.mode, "demo");
+    assert.equal(payload.result.kind, "edit");
+    assert.equal(payload.result.before, target);
+    assert.match(payload.result.after, /\[[^\]]+\]\(https:\/\//);
+    assert.equal(payload.result.sources.length, 1);
+  });
+});
+
+test("credential-free tasks never attach the Licklider demo source to unrelated writing", async () => {
+  await withServer(async (origin) => {
+    const response = await post(origin, "/api/editorial-task", {
+      directive: "add a citation for this claim",
+      target: "Municipal bond yields fell last quarter.",
+      document: "# Local finance\n\nMunicipal bond yields fell last quarter.",
+      context: [],
+    });
+    assert.equal(response.status, 503);
+    const payload = await response.json() as { error: string };
+    assert.match(payload.error, /OPENAI_API_KEY/);
+  });
+});
+
 test("computed judge fixtures answer the Ternus widget directive", async () => {
   await withServer(async (origin) => {
     const response = await post(origin, "/api/compute", {

@@ -35,6 +35,7 @@ Use a private window or fresh browser profile with no existing Margin local stor
 - [ ] The Ternus document opens from the title menu.
 - [ ] Analysis status appears and document review becomes available.
 - [ ] A research block reaches ready state and inserts in place.
+- [ ] A plain in-draft task reaches ready state, shows a sourced diff, and applies or discards cleanly.
 - [ ] Chart style and diagram direction selectors respond.
 - [ ] The inserted widget slider updates its computed value.
 - [ ] A finding discussion returns a response and proposal.

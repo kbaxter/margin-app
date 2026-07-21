@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { artifactToMarkdown, documentFileName, parseDirectives, renameMarkdownDocument, replaceDirectiveWithResearch, researchToMarkdown } from "./document";
+import { applyEditorialTask, artifactToMarkdown, documentFileName, parseDirectives, removeDirective, renameMarkdownDocument, replaceDirectiveWithResearch, researchToMarkdown } from "./document";
 import { chartToSvg, diagramToSvg, materializeArtifact, widgetToHtml, widgetValue } from "./artifacts";
 import type { ChartResult, DiagramResult, WidgetResult } from "./types";
 
@@ -30,6 +30,51 @@ test("parses explicit computed formats without changing the writer's request", (
     { format: "image", query: "Generate a quiet illustration" },
     { format: "widget", query: "compare costs" },
   ]);
+});
+
+test("treats an untyped directive as an editorial task anchored to its paragraph", () => {
+  const document = "Lead\n\nThis claim needs support. #[for this paragraph, add a citation]\n\nTail";
+  const [directive] = parseDirectives(document);
+  assert.equal(directive.format, "edit");
+  assert.equal(directive.query, "for this paragraph, add a citation");
+  assert.equal(directive.target, "This claim needs support.");
+});
+
+test("anchors a standalone editorial directive to the preceding paragraph", () => {
+  const document = "Lead\n\nThis paragraph is too long.\n\n#[tighten the preceding paragraph]\n\nTail";
+  const [directive] = parseDirectives(document);
+  assert.equal(directive.target, "This paragraph is too long.");
+});
+
+test("applies or discards an editorial task without leaving its directive behind", () => {
+  const document = "Lead\n\nThis claim needs support. #[add a citation]\n\nTail";
+  const [directive] = parseDirectives(document);
+  const applied = applyEditorialTask(document, directive, {
+    kind: "edit",
+    title: "Add the source",
+    summary: "Adds an inline citation.",
+    before: "This claim needs support.",
+    after: "This claim needs support ([Source](https://example.com)).",
+    sources: [{ title: "Source", url: "https://example.com", locator: null }],
+  });
+  assert.match(applied, /support \(\[Source\]/);
+  assert.doesNotMatch(applied, /#\[/);
+  assert.equal(removeDirective(document, directive), "Lead\n\nThis claim needs support.\n\nTail");
+});
+
+test("applies a standalone task to the preceding paragraph and removes the task block", () => {
+  const document = "Lead\n\nThis claim needs support.\n\n#[add a citation]\n\nTail";
+  const [directive] = parseDirectives(document);
+  const applied = applyEditorialTask(document, directive, {
+    kind: "edit",
+    title: "Add the source",
+    summary: "Adds an inline citation.",
+    before: "This claim needs support.",
+    after: "This claim needs support ([Source](https://example.com)).",
+    sources: [{ title: "Source", url: "https://example.com", locator: null }],
+  });
+  assert.equal(applied, "Lead\n\nThis claim needs support ([Source](https://example.com)).\n\nTail");
+  assert.equal(removeDirective(document, directive), "Lead\n\nThis claim needs support.\n\nTail");
 });
 
 test("ignores escaped, incomplete, and fenced directives", () => {

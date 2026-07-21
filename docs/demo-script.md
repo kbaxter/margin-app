@@ -25,11 +25,11 @@ Target runtime: **2:35–2:45**. The submitted video must stay below three minut
 
 **Narration:** “After the draft settles, Margin identifies local tensions beside the passages that caused them. It also shows its interpretation of the whole document as an argument spine. Every claim points to an exact passage. I can correct Margin’s reading while leaving my prose untouched. Later dependencies are marked for reconsideration, and GPT-5.6 traces my correction through the draft.”
 
-### 0:50–1:15 — Research where it belongs
+### 0:50–1:15 — Delegate from the draft
 
-**Screen:** Show the prepared `#[research …]` directive and its result. Choose **Insert**. Hold on the rendered table and compact inline source caption.
+**Screen:** Show a plain `#[…]` request to cite the Licklider quotation. Cut from **Working…** to the unified sourced diff and choose **Apply edit**. Then show the prepared `#[research …]` directive and its table result.
 
-**Narration:** “A `#[…]` directive asks for research where the answer belongs. After I pause, GPT-5.6 starts preparing it with web search and a preference for primary sources. Insert turns the directive into ordinary Markdown with a compact source caption.”
+**Narration:** “I can leave Margin a bounded task inside the prose and keep writing. Here it verifies a quotation, finds the original paper, and returns the citation as a visible diff. Format prefixes use the same syntax for sourced tables and richer media, all prepared where the result belongs.”
 
 ### 1:15–1:36 — Charts, diagrams, and widgets
 

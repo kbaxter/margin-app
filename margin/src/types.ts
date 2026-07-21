@@ -51,11 +51,15 @@ export interface Directive {
   to: number;
   instruction: string;
   query: string;
-  format: ComputedFormat;
+  format: DirectiveFormat;
+  target?: string;
+  targetFrom?: number;
+  targetTo?: number;
   status: "ready" | "running" | "live" | "stale" | "frozen";
 }
 
 export type ComputedFormat = "table" | "chart" | "diagram" | "image" | "widget";
+export type DirectiveFormat = ComputedFormat | "edit";
 
 export interface ResearchSource {
   title: string;
@@ -157,12 +161,23 @@ export interface WidgetResult {
   sources: ResearchSource[];
 }
 
+export interface EditorialTaskResult {
+  kind: "edit";
+  title: string;
+  summary: string;
+  before: string;
+  after: string;
+  sources: ResearchSource[];
+}
+
 export type ComputedArtifact =
   | ({ kind: "table" } & ResearchResult)
   | ChartResult
   | DiagramResult
   | ImageResult
   | WidgetResult;
+
+export type DirectiveResult = ComputedArtifact | EditorialTaskResult;
 
 export interface DocumentAsset {
   id: string;

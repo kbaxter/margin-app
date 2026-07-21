@@ -1,4 +1,4 @@
-import type { AmbientResult, ApiEnvelope, ArgumentCorrection, ArgumentSpine, ComputedArtifact, ComputedFormat, DocumentBrief, DocumentReviewResult, FindingDiscussionResult, FindingKind, FindingResolutionProposal, FindingThreadMessage, ObservationResult, ResearchResult, RevisionProposalResult, Source } from "./types";
+import type { AmbientResult, ApiEnvelope, ArgumentCorrection, ArgumentSpine, ComputedArtifact, ComputedFormat, DocumentBrief, DocumentReviewResult, EditorialTaskResult, FindingDiscussionResult, FindingKind, FindingResolutionProposal, FindingThreadMessage, ObservationResult, ResearchResult, RevisionProposalResult, Source } from "./types";
 
 type ProvidedContext = Pick<Source, "title" | "detail" | "url" | "content">;
 
@@ -17,6 +17,10 @@ interface ResearchRequest {
 
 interface ComputeRequest extends ResearchRequest {
   format: Exclude<ComputedFormat, "table">;
+}
+
+interface EditorialTaskRequest extends ResearchRequest {
+  target: string;
 }
 
 interface AmbientRequest {
@@ -75,6 +79,10 @@ export function requestResearch(body: ResearchRequest) {
 
 export function requestComputedArtifact(body: ComputeRequest) {
   return post<ApiEnvelope<ComputedArtifact>>("/api/compute", body);
+}
+
+export function requestEditorialTask(body: EditorialTaskRequest) {
+  return post<ApiEnvelope<EditorialTaskResult>>("/api/editorial-task", body);
 }
 
 export function requestAmbient(body: AmbientRequest) {

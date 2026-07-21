@@ -1,4 +1,4 @@
-import type { ComputedArtifact, ComputedFormat, Directive, ResearchResult } from "./types";
+import type { ComputedArtifact, ComputedFormat, Directive, EditorialTaskResult, ResearchResult } from "./types";
 
 const FORMAT_ALIASES: Record<string, ComputedFormat> = {
   research: "table",
@@ -12,14 +12,32 @@ const FORMAT_ALIASES: Record<string, ComputedFormat> = {
   interactive: "widget",
 };
 
-function directiveIntent(instruction: string) {
+function directiveIntent(instruction: string): Pick<Directive, "format" | "query"> {
   const trimmed = instruction.trim();
   const [head = "", ...rest] = trimmed.split(/\s+/);
-  const format = FORMAT_ALIASES[head.toLocaleLowerCase()] ?? "table";
+  const explicitFormat = FORMAT_ALIASES[head.toLocaleLowerCase()];
+  const explicitTask = /^(task|edit|revise|rewrite|cite)$/i.test(head);
   return {
-    format,
-    query: FORMAT_ALIASES[head.toLocaleLowerCase()] ? rest.join(" ").trim() || trimmed : trimmed,
+    format: explicitFormat ?? "edit",
+    query: explicitFormat || explicitTask ? rest.join(" ").trim() || trimmed : trimmed,
   };
+}
+
+function taskTarget(document: string, directive: Directive) {
+  const paragraphStart = document.lastIndexOf("\n\n", Math.max(0, directive.from - 1)) + 2;
+  const nextBreak = document.indexOf("\n\n", directive.to);
+  const paragraphEnd = nextBreak < 0 ? document.length : nextBreak;
+  const token = `#[${directive.instruction}]`;
+  const paragraph = document.slice(paragraphStart, paragraphEnd);
+  const currentText = paragraph.replace(token, "").trim();
+  if (currentText) {
+    return { target: currentText, targetFrom: paragraphStart, targetTo: paragraphEnd };
+  }
+
+  const previousEnd = Math.max(0, paragraphStart - 2);
+  const previousStart = document.lastIndexOf("\n\n", Math.max(0, previousEnd - 1)) + 2;
+  const previousText = document.slice(previousStart, previousEnd).trim();
+  return { target: previousText, targetFrom: previousStart, targetTo: previousEnd };
 }
 
 export function documentFileName(title: string) {
@@ -73,7 +91,9 @@ export function parseDirectives(document: string): Directive[] {
     offset += line.length;
   }
 
-  return directives;
+  return directives.map((directive) => directive.format === "edit"
+    ? { ...directive, ...taskTarget(document, directive) }
+    : directive);
 }
 
 function sourceCaption(note: string, sources: ResearchResult["sources"]) {
@@ -127,4 +147,35 @@ export function replaceDirectiveWithArtifact(document: string, directive: Direct
 
 export function replaceDirectiveWithResearch(document: string, directive: Directive, result: ResearchResult) {
   return replaceDirectiveWithArtifact(document, directive, { kind: "table", ...result });
+}
+
+export function removeDirective(document: string, directive: Directive) {
+  const token = `#[${directive.instruction}]`;
+  const expected = document.slice(directive.from, directive.to);
+  const start = expected === token ? directive.from : document.indexOf(token);
+  if (start < 0) return document;
+  const paragraphStart = document.lastIndexOf("\n\n", Math.max(0, start - 1)) + 2;
+  const nextBreak = document.indexOf("\n\n", start + token.length);
+  const paragraphEnd = nextBreak < 0 ? document.length : nextBreak;
+  if (document.slice(paragraphStart, paragraphEnd).trim() === token) {
+    const removeFrom = paragraphStart >= 2 ? paragraphStart - 2 : paragraphStart;
+    return `${document.slice(0, removeFrom)}${document.slice(paragraphEnd)}`;
+  }
+  const before = document.slice(0, start).replace(/[ \t]+$/, "");
+  return `${before}${document.slice(start + token.length)}`;
+}
+
+export function applyEditorialTask(document: string, directive: Directive, result: EditorialTaskResult) {
+  const token = `#[${directive.instruction}]`;
+  const expected = document.slice(directive.from, directive.to);
+  const directiveStart = expected === token ? directive.from : document.indexOf(token);
+  if (directiveStart < 0) return document;
+
+  const currentDirective = parseDirectives(document).find((candidate) => candidate.from === directiveStart && candidate.instruction === directive.instruction);
+  if (!currentDirective?.target || currentDirective.target !== result.before || currentDirective.targetFrom === undefined || currentDirective.targetTo === undefined) {
+    return document;
+  }
+  const next = `${document.slice(0, currentDirective.targetFrom)}${result.after.trim()}${document.slice(currentDirective.targetTo)}`;
+  const remainingDirective = parseDirectives(next).find((candidate) => candidate.instruction === directive.instruction);
+  return remainingDirective ? removeDirective(next, remainingDirective) : next;
 }

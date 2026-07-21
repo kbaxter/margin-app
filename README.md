@@ -2,7 +2,7 @@
 
 **A Markdown editor that keeps research and editorial judgment beside the draft.**
 
-Margin is an OpenAI Build Week project for the **Work & Productivity** track. The writer works in a quiet, typography-first editor. GPT-5.6 leaves observations beside the passages that prompted them, maps the document’s argument, and prepares sourced research where it will be used. Proposed edits remain visible and require the writer’s approval.
+Margin is an OpenAI Build Week project for the **Work & Productivity** track. The writer works in a quiet, typography-first editor. GPT-5.6 leaves observations beside the passages that prompted them, maps the document’s argument, handles small editorial tasks in place, and prepares sourced research where it will be used. Proposed edits remain visible and require the writer’s approval.
 
 The document is the interface. Margin adds intelligence around it while the prose remains ordinary Markdown.
 
@@ -17,18 +17,18 @@ The document is the interface. Margin adds intelligence around it while the pros
 
 1. Open the included **Apple’s Next CEO Is a Hardware Engineer** document from the title menu.
 2. Watch the “Reading draft” and “Finding threads” indicators while Margin prepares local and document-level findings.
-3. Scroll to a prepared `#[research …]` or `#[chart …]` block and choose **Insert**. Margin replaces the directive with ordinary Markdown and an inline source caption.
-4. Change a rendered chart style, edit a rendered table cell, or adjust an inserted widget. The document remains writable around the computed media.
-5. Open **Review** to inspect Margin’s argument spine. Select a claim to highlight its basis in the draft. Correct the claim and trace the effect on the argument that follows.
-6. Open a local finding, choose **Discuss**, and push back on the diagnosis or proposal. Apply a proposed change to see the edited range and diff.
-7. Open **Context** to add or remove files and URLs and inspect sources discovered during research.
-8. Choose **Save Markdown**. The prose and frozen research export as Markdown, with richer assets saved alongside it.
+3. Add a plain `#[…]` instruction at the end of a paragraph. Margin works in the background, then returns an inline diff to apply or discard, with sources when the task uses them.
+4. Scroll to a prepared `#[research …]` or `#[chart …]` block and choose **Insert**. Margin replaces the directive with ordinary Markdown and an inline source caption.
+5. Change a rendered chart style, edit a rendered table cell, or adjust an inserted widget. The document remains writable around the computed media.
+6. Open **Review** to inspect Margin’s argument spine. Select a claim to highlight its basis in the draft. Correct the claim and trace the effect on the argument that follows.
+7. Open a local finding, choose **Discuss**, and push back on the diagnosis or proposal. Apply a proposed change to see the edited range and diff.
+8. Open **Context** to inspect sources, then choose **Save Markdown** to export the prose, research, and richer assets.
 
 ## Design principles
 
 - **Open directly into the document.** Writing never depends on a setup interview or a global assistant thread.
 - **Show the model’s reading.** Findings, argument claims, and proposed edits can all be inspected and corrected.
-- **Put research where it belongs.** `#[…]` directives prepare work after a pause and insert it at the point of use.
+- **Delegate from the draft.** Plain `#[…]` instructions prepare local edits; `research`, `chart`, `diagram`, `image`, and `widget` prefixes prepare sourced material at the point of use.
 - **Make disagreement useful.** Writers can discuss, refine, dismiss, or apply a finding. Applied edits include a visible diff.
 - **Keep the work portable.** Prose and frozen research leave Margin as Markdown and normal asset files.
 
@@ -38,6 +38,7 @@ The production system uses GPT-5.6 and OpenAI platform features in these ways:
 
 - GPT-5.6 Terra prepares restrained local observations, issue discussions, argument claims anchored to exact passages, inferred document briefs, whole-draft review, and revision proposals that honor writer corrections.
 - GPT-5.6 with web search prepares sourced research and computed media, with a preference for primary sources.
+- In-draft tasks route between GPT-5.6 Terra and GPT-5.6 with web search, depending on whether the instruction needs external evidence.
 - Structured Outputs constrain every model-backed result before it enters editor state.
 - Generated images use a GPT-5.6 editorial brief followed by the OpenAI image model.
 - A labeled deterministic demo keeps the editor writable and testable during a provider outage.
@@ -84,7 +85,7 @@ cd margin
 npm run verify
 ```
 
-This runs 28 unit and API smoke tests, type-checks the client and server, and produces the Vite production bundle.
+This runs 34 unit and API smoke tests, type-checks the client and server, and produces the Vite production bundle.
 
 ## Production deployment
 

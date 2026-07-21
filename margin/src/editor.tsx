@@ -19,14 +19,14 @@ import { tags } from "@lezer/highlight";
 import { markdownTableRenderer } from "./tableRenderer";
 import { documentAssetRenderer, setDocumentAssets } from "./assetRenderer";
 import { chartToSvg, diagramToSvg, widgetValue } from "./artifacts";
-import type { ComputedArtifact, ComputedFormat, Directive, DocumentAsset, Finding } from "./types";
+import type { ComputedArtifact, ComputedFormat, Directive, DirectiveResult, DocumentAsset, EditorialTaskResult, Finding } from "./types";
 
 export type DirectiveControlPhase = "waiting" | "preparing" | "ready" | "error";
 
 export interface DirectiveControl {
   directive: Directive;
   phase: DirectiveControlPhase;
-  result?: ComputedArtifact;
+  result?: DirectiveResult;
   mode?: "live" | "demo";
 }
 
@@ -49,6 +49,7 @@ export interface ArgumentFocus {
 
 type DirectiveControlState = DirectiveControl & {
   onRun: (directive: Directive) => void;
+  onDismiss: (directive: Directive) => void;
   onFormatChange: (directive: Directive, format: ComputedFormat) => void;
   onArtifactChange: (directive: Directive, result: ComputedArtifact) => void;
 };
@@ -68,6 +69,7 @@ interface EditorProps {
   onSelectionChange: (selection: { from: number; to: number; text: string }) => void;
   directiveControls: DirectiveControl[];
   onRunDirective: (directive: Directive) => void;
+  onDismissDirective: (directive: Directive) => void;
   onDirectiveFormatChange: (directive: Directive, format: ComputedFormat) => void;
   onDirectiveArtifactChange: (directive: Directive, result: ComputedArtifact) => void;
   onAssetArtifactChange: (path: string, result: ComputedArtifact) => void;
@@ -108,18 +110,19 @@ class DirectiveControlWidget extends WidgetType {
     button.className = `cm-directive-control ${this.phase}`;
     button.dataset.directiveId = this.directive.id;
 
-    const formatLabel = this.directive.format[0].toLocaleUpperCase() + this.directive.format.slice(1);
+    const task = this.directive.format === "edit";
+    const formatLabel = task ? "Task" : this.directive.format[0].toLocaleUpperCase() + this.directive.format.slice(1);
     const labels: Record<DirectiveControlPhase, string> = {
       waiting: formatLabel,
-      preparing: `Preparing ${this.directive.format}…`,
-      ready: `Insert ${this.directive.format}`,
+      preparing: task ? "Working…" : `Preparing ${this.directive.format}…`,
+      ready: task ? "Review edit" : `Insert ${this.directive.format}`,
       error: "Retry",
     };
     const accessibleLabels: Record<DirectiveControlPhase, string> = {
-      waiting: `Prepare this ${this.directive.format} now`,
-      preparing: `${formatLabel} preparation in progress`,
-      ready: `Insert completed ${this.directive.format}`,
-      error: `Retry this ${this.directive.format} directive`,
+      waiting: task ? "Start this in-draft task now" : `Prepare this ${this.directive.format} now`,
+      preparing: task ? "In-draft task in progress" : `${formatLabel} preparation in progress`,
+      ready: task ? "Review completed in-draft task" : `Insert completed ${this.directive.format}`,
+      error: task ? "Retry this in-draft task" : `Retry this ${this.directive.format} directive`,
     };
 
     const status = document.createElement("span");
@@ -130,6 +133,10 @@ class DirectiveControlWidget extends WidgetType {
     button.disabled = this.phase === "preparing";
     button.addEventListener("mousedown", (event) => event.preventDefault());
     button.addEventListener("click", () => this.onRun(this.directive));
+    if (task) {
+      wrap.append(button);
+      return wrap;
+    }
     const select = document.createElement("select");
     select.className = "cm-directive-format";
     select.setAttribute("aria-label", "Computed block format");
@@ -294,6 +301,113 @@ function appendArtifactPreview(host: HTMLElement, result: ComputedArtifact, onCh
   host.append(image);
 }
 
+function appendInlineDiff(host: HTMLElement, before: string, after: string) {
+  let prefixLength = 0;
+  while (prefixLength < before.length && prefixLength < after.length && before[prefixLength] === after[prefixLength]) prefixLength += 1;
+  let beforeEnd = before.length;
+  let afterEnd = after.length;
+  while (beforeEnd > prefixLength && afterEnd > prefixLength && before[beforeEnd - 1] === after[afterEnd - 1]) {
+    beforeEnd -= 1;
+    afterEnd -= 1;
+  }
+  host.append(document.createTextNode(after.slice(0, prefixLength)));
+  const removed = before.slice(prefixLength, beforeEnd);
+  if (removed) {
+    const deletion = document.createElement("del");
+    deletion.textContent = removed;
+    host.append(deletion);
+  }
+  const added = after.slice(prefixLength, afterEnd);
+  if (added) {
+    const insertion = document.createElement("ins");
+    insertion.textContent = added;
+    host.append(insertion);
+  }
+  host.append(document.createTextNode(after.slice(afterEnd)));
+}
+
+class EditorialTaskPreviewWidget extends WidgetType {
+  constructor(
+    readonly directive: Directive,
+    readonly result: EditorialTaskResult,
+    readonly mode: "live" | "demo",
+    readonly onApply: (directive: Directive) => void,
+    readonly onDismiss: (directive: Directive) => void,
+  ) {
+    super();
+  }
+
+  eq(other: EditorialTaskPreviewWidget) {
+    return this.directive.id === other.directive.id
+      && this.result === other.result
+      && this.mode === other.mode
+      && this.onApply === other.onApply
+      && this.onDismiss === other.onDismiss;
+  }
+
+  toDOM() {
+    const section = document.createElement("section");
+    section.className = "cm-editorial-task-preview";
+    section.setAttribute("aria-label", "In-draft edit ready for review");
+
+    const header = document.createElement("div");
+    header.className = "cm-editorial-task-header";
+    const kicker = document.createElement("span");
+    kicker.className = `cm-research-preview-kicker ${this.mode}`;
+    kicker.textContent = this.mode === "demo" ? "Demo edit ready" : "Edit ready";
+    const actions = document.createElement("div");
+    actions.className = "cm-editorial-task-actions";
+    const discard = document.createElement("button");
+    discard.type = "button";
+    discard.className = "cm-editorial-task-discard";
+    discard.textContent = "Discard";
+    discard.addEventListener("mousedown", (event) => event.preventDefault());
+    discard.addEventListener("click", () => this.onDismiss(this.directive));
+    const apply = document.createElement("button");
+    apply.type = "button";
+    apply.className = "cm-editorial-task-apply";
+    apply.textContent = "Apply edit";
+    apply.addEventListener("mousedown", (event) => event.preventDefault());
+    apply.addEventListener("click", () => this.onApply(this.directive));
+    actions.append(discard, apply);
+    header.append(kicker, actions);
+
+    const title = document.createElement("h3");
+    title.textContent = this.result.title;
+    const summary = document.createElement("p");
+    summary.className = "cm-editorial-task-summary";
+    summary.textContent = this.result.summary;
+
+    const diff = document.createElement("div");
+    diff.className = "cm-editorial-task-diff";
+    const diffLabel = document.createElement("span");
+    diffLabel.textContent = "Proposed change";
+    const diffText = document.createElement("p");
+    appendInlineDiff(diffText, this.result.before, this.result.after);
+    diff.append(diffLabel, diffText);
+
+    section.append(header, title, summary, diff);
+    if (this.result.sources.length > 0) {
+      const sources = document.createElement("p");
+      sources.className = "cm-editorial-task-sources";
+      sources.append("Sources: ");
+      this.result.sources.forEach((source, index) => {
+        if (index > 0) sources.append(index === this.result.sources.length - 1 ? " and " : ", ");
+        const link = document.createElement("a");
+        link.href = source.url;
+        link.target = "_blank";
+        link.rel = "noreferrer";
+        link.textContent = source.title;
+        sources.append(link);
+      });
+      section.append(sources);
+    }
+    return section;
+  }
+
+  ignoreEvent() { return true; }
+}
+
 class ComputedPreviewWidget extends WidgetType {
   constructor(
     readonly directive: Directive,
@@ -413,6 +527,18 @@ function buildDirectiveDecorations(docLength: number, controls: DirectiveControl
       }),
     );
     if (phase === "ready" && control.result && control.mode) {
+      if (control.result.kind === "edit") {
+        builder.add(
+          directive.to,
+          directive.to,
+          Decoration.widget({
+            widget: new EditorialTaskPreviewWidget(directive, control.result, control.mode, control.onRun, control.onDismiss),
+            block: true,
+            side: 1,
+          }),
+        );
+        continue;
+      }
       builder.add(
         directive.to,
         directive.to,
@@ -509,6 +635,7 @@ export default function Editor({
   onSelectionChange,
   directiveControls,
   onRunDirective,
+  onDismissDirective,
   onDirectiveFormatChange,
   onDirectiveArtifactChange,
   onAssetArtifactChange,
@@ -523,6 +650,7 @@ export default function Editor({
   const onChangeRef = useRef(onChange);
   const onSelectionRef = useRef(onSelectionChange);
   const onRunDirectiveRef = useRef(onRunDirective);
+  const onDismissDirectiveRef = useRef(onDismissDirective);
   const onDirectiveFormatChangeRef = useRef(onDirectiveFormatChange);
   const onDirectiveArtifactChangeRef = useRef(onDirectiveArtifactChange);
   const onAssetArtifactChangeRef = useRef(onAssetArtifactChange);
@@ -534,6 +662,7 @@ export default function Editor({
   onChangeRef.current = onChange;
   onSelectionRef.current = onSelectionChange;
   onRunDirectiveRef.current = onRunDirective;
+  onDismissDirectiveRef.current = onDismissDirective;
   onDirectiveFormatChangeRef.current = onDirectiveFormatChange;
   onDirectiveArtifactChangeRef.current = onDirectiveArtifactChange;
   onAssetArtifactChangeRef.current = onAssetArtifactChange;
@@ -651,6 +780,7 @@ export default function Editor({
     const controls = directiveControls.map((control) => ({
       ...control,
       onRun: (directive: Directive) => onRunDirectiveRef.current(directive),
+      onDismiss: (directive: Directive) => onDismissDirectiveRef.current(directive),
       onFormatChange: (directive: Directive, format: ComputedFormat) => onDirectiveFormatChangeRef.current(directive, format),
       onArtifactChange: (directive: Directive, result: ComputedArtifact) => onDirectiveArtifactChangeRef.current(directive, result),
     }));

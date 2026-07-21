@@ -9,7 +9,8 @@ Margin currently includes:
 - Anchored Shift, Tension, and Open-thread observations.
 - Per-finding discussion, proposed resolutions, and applied-change diffs.
 - A document review with an editable brief and inspectable argument spine.
-- Natural-language `#[…]` directives that prepare sourced research after a pause.
+- Plain `#[…]` instructions for paragraph-scoped editorial tasks with reviewable diffs.
+- Prefixed `#[…]` directives that prepare sourced research and computed media after a pause.
 - Rendered tables, charts, diagrams, images, and interactive widgets.
 - File and URL context with discovered-source provenance.
 - Browser-local companion state across sessions.
@@ -29,7 +30,9 @@ Copy `.env.example` to `.env` and set `OPENAI_API_KEY`. The key remains in the s
 
 Without a key, Margin runs a labeled deterministic demo for the Apple walkthrough. With a key, Challenge and Connect use GPT-5.6 Terra. Research uses GPT-5.6 with web search and schema-constrained results.
 
-Research directives begin preparing after the writer pauses. When the result is ready, Margin shows it directly beneath the directive. **Insert into draft** replaces the `#[…]` token with ordinary Markdown and durable source links.
+Plain `#[…]` instructions act on the paragraph where they appear. Margin prepares a proposed edit after the writer pauses, then shows a unified inline diff with Apply and Discard controls. Citation and fact-checking tasks use web search and include their sources.
+
+The `research`, `chart`, `diagram`, `image`, and `widget` prefixes prepare sourced material and computed media. When a result is ready, Margin shows it beneath the directive. **Insert into draft** replaces the token with ordinary Markdown and durable source links.
 
 The **Review** shelf builds an argument spine of three to seven consequential claims in document order. Each claim links to the exact passage that supports it. A writer can correct Margin’s interpretation, see which downstream claims need reconsideration, and ask GPT-5.6 to prepare a revision plan from the corrected reading. Margin does not change the prose during this process.
 

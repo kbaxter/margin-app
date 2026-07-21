@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, BookOpen, Check, ChevronDown, ChevronRight, CircleDot, Eye, FilePlus2, FileSearch, FileText, FolderOpen, GitBranch, Globe2, Link2, LoaderCircle, LocateFixed, MessageCircle, Pause, Pencil, Pin, Play, RotateCcw, Save, Search, Send, X } from "lucide-react";
-import { requestAmbient, requestComputedArtifact, requestDocumentReview, requestFindingDiscussion, requestObservation, requestResearch, requestRevisionProposals } from "./api";
-import { documentFileName, parseDirectives, renameMarkdownDocument, replaceDirectiveWithArtifact, researchToMarkdown } from "./document";
+import { requestAmbient, requestComputedArtifact, requestDocumentReview, requestEditorialTask, requestFindingDiscussion, requestObservation, requestResearch, requestRevisionProposals } from "./api";
+import { applyEditorialTask, documentFileName, parseDirectives, removeDirective, renameMarkdownDocument, replaceDirectiveWithArtifact, researchToMarkdown } from "./document";
 import Editor, { type DirectiveControlPhase, type FindingPosition } from "./editor";
 import { exportDocumentPackage, openDocumentPackage, openMarkdown, saveMarkdown, type WritableFileHandle } from "./files";
 import { loadWorkspace, saveWorkspace } from "./persistence";
 import { materializeArtifact, reviseArtifactAssets } from "./artifacts";
-import type { ArgumentCorrection, ArgumentSpineClaim, ComputedArtifact, ComputedFormat, Directive, DocumentBrief, DocumentReviewResult, Finding, FindingKind, FindingThread, FindingThreadMessage, ResearchResult, RevisionProposal, Source, WorkspaceState } from "./types";
+import type { ArgumentCorrection, ArgumentSpineClaim, ComputedArtifact, ComputedFormat, Directive, DirectiveResult, DocumentBrief, DocumentReviewResult, EditorialTaskResult, Finding, FindingKind, FindingThread, FindingThreadMessage, ResearchResult, RevisionProposal, Source, WorkspaceState } from "./types";
 import marginMark from "./assets/margin-mark-v2.svg";
 import ternusExample from "../examples/apples-next-ceo-is-a-hardware-engineer.md?raw";
 import modelsExample from "../examples/three-models-three-product-philosophies.md?raw";
@@ -75,13 +75,13 @@ function FindingDiff({ before, after }: { before: string; after: string }) {
 }
 
 interface PrefetchedDirectiveResearch {
-  result: ComputedArtifact;
+  result: DirectiveResult;
   mode: "live" | "demo";
 }
 
 interface DirectiveResearchState {
   phase: DirectiveControlPhase;
-  result?: ComputedArtifact;
+  result?: DirectiveResult;
   mode?: "live" | "demo";
   error?: string;
 }
@@ -93,7 +93,7 @@ type DocumentReviewStatus = "idle" | "waiting" | "analyzing" | "ready" | "error"
 type ActiveShelf = "context" | "review" | null;
 
 function directiveKey(directive: Directive) {
-  return `${directive.format}:${directive.query.trim()}`;
+  return `${directive.format}:${directive.query.trim()}:${directive.target?.trim() ?? ""}`;
 }
 
 function briefsMatch(left: DocumentBrief | null, right: DocumentBrief | null) {
@@ -504,16 +504,18 @@ export default function App() {
 
     updateDirectiveResearch(key, { phase: "preparing" });
     const snapshot = documentRef.current;
-    const request = (directive.format === "table"
-      ? requestResearch({ directive: directive.query, document: snapshot, context: providedContext }).then((response) => ({ ...response, result: { kind: "table" as const, ...response.result } }))
-      : requestComputedArtifact({ format: directive.format, directive: directive.query, document: snapshot, context: providedContext }))
+    const request = (directive.format === "edit"
+      ? requestEditorialTask({ directive: directive.query, target: directive.target ?? "", document: snapshot, context: providedContext })
+      : directive.format === "table"
+        ? requestResearch({ directive: directive.query, document: snapshot, context: providedContext }).then((response) => ({ ...response, result: { kind: "table" as const, ...response.result } }))
+        : requestComputedArtifact({ format: directive.format, directive: directive.query, document: snapshot, context: providedContext }))
       .then((response) => {
         const completed = { result: response.result, mode: response.mode } satisfies PrefetchedDirectiveResearch;
         updateDirectiveResearch(key, { phase: "ready", ...completed });
         return completed;
       })
       .catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : "Margin could not complete that research request.";
+        const message = error instanceof Error ? error.message : "Margin could not complete that in-draft request.";
         updateDirectiveResearch(key, { phase: "error", error: message });
         throw error;
       })
@@ -535,8 +537,16 @@ export default function App() {
   }, [directiveResearch, directives, ensureDirectiveResearch]);
 
   const insertDirectiveResearch = useCallback((directive: Directive, prefetched: PrefetchedDirectiveResearch) => {
-    const materialized = materializeArtifact(prefetched.result);
-    setDocument((current) => replaceDirectiveWithArtifact(current, directive, prefetched.result, materialized.primaryPath, materialized.interactivePath));
+    const result = prefetched.result;
+    if (result.kind === "edit") {
+      setDocument((current) => applyEditorialTask(current, directive, result));
+      collectSources(result);
+      setActiveDirective(null);
+      setFileDirty(true);
+      return;
+    }
+    const materialized = materializeArtifact(result);
+    setDocument((current) => replaceDirectiveWithArtifact(current, directive, result, materialized.primaryPath, materialized.interactivePath));
     if (materialized.assets.length > 0) {
       setAssets((current) => {
         const next = new Map(current.map((asset) => [asset.path, asset]));
@@ -548,6 +558,12 @@ export default function App() {
     setActiveDirective(null);
     setFileDirty(true);
   }, [collectSources]);
+
+  const dismissDirectiveTask = useCallback((directive: Directive) => {
+    setDocument((current) => removeDirective(current, directive));
+    setActiveDirective(null);
+    setFileDirty(true);
+  }, []);
 
   const changeDirectiveFormat = useCallback((directive: Directive, format: ComputedFormat) => {
     if (format === directive.format) return;
@@ -580,12 +596,14 @@ export default function App() {
     setActiveDirective(directive);
     setObservation(null);
     try {
+      const wasReady = directiveResearchRef.current[directiveKey(directive)]?.phase === "ready";
       const prefetched = await ensureDirectiveResearch(directive);
+      if (directive.format === "edit" && !wasReady) return;
       insertDirectiveResearch(directive, prefetched);
     } catch (error) {
-      setObservationLabel("Research unavailable");
+      setObservationLabel(directive.format === "edit" ? "Task unavailable" : "Research unavailable");
       setObservationMode(null);
-      setObservation(error instanceof Error ? error.message : "Margin could not complete that research request.");
+      setObservation(error instanceof Error ? error.message : "Margin could not complete that request.");
     }
   }, [ensureDirectiveResearch, insertDirectiveResearch]);
 
@@ -1164,6 +1182,7 @@ export default function App() {
             onSelectionChange={setSelection}
             directiveControls={directiveControls}
             onRunDirective={runDirective}
+            onDismissDirective={dismissDirectiveTask}
             onDirectiveFormatChange={changeDirectiveFormat}
             onDirectiveArtifactChange={changeDirectiveArtifact}
             onAssetArtifactChange={changeAssetArtifact}

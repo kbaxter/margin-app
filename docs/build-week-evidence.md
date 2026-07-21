@@ -22,6 +22,7 @@ The primary thread records implementation, operation, visual inspection, user te
 
 - live OpenAI-backed research and a labeled credential-free demo provider;
 - pause-aware pre-execution of `#[…]` directives;
+- paragraph-scoped editorial tasks with automatic routing, sourced inline diffs, Apply, and Discard;
 - inline insertion that replaces the directive with Markdown and source captions;
 - natural-language table, chart, diagram, image, and widget formats;
 - rendered and editable Markdown tables;
