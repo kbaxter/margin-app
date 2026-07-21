@@ -24,7 +24,7 @@ npm run verify
 5. Wait for `/api/health` to pass before opening the generated `onrender.com` URL.
 6. Record the live URL and deployment commit in the README and submission files.
 
-For judging, use an instance that does not sleep during normal evaluation. If the selected plan can suspend an idle service, warm it before recording and upgrade it for the judging period.
+For judging, use an instance that stays awake during normal evaluation. Warm any suspendable service before recording and upgrade it for the judging period.
 
 ## Clean-browser smoke test
 
@@ -50,7 +50,7 @@ Use a private window or fresh browser profile with no existing Margin local stor
 - AI endpoints have separate per-IP generation, analysis, and interaction budgets.
 - OpenAI calls have bounded retry and timeout settings.
 - Request payloads and structured model outputs are validated.
-- The deterministic demo keeps the judge walkthrough available without presenting fixtures as live results.
+- The deterministic demo keeps the judge walkthrough available and labels every fixture as demo data.
 
 Monitor request volume and OpenAI credit usage during judging. Do not rotate or remove the API key until after August 5, 2026 at 5:00 PM PDT.
 

@@ -1,14 +1,12 @@
 # Margin
 
-**A serious writing environment where AI behaves like an editor: beside the draft, accountable to sources, and always under the writer’s control.**
+**A Markdown editor that keeps research and editorial judgment beside the draft.**
 
-Margin is an OpenAI Build Week project for the **Work & Productivity** track. It combines a typography-first Markdown editor with ambient editorial findings, an inspectable argument spine, issue discussions, and `#[…]` directives that prepare sourced tables, charts, diagrams, images, and interactive widgets directly in the draft.
+Margin is an OpenAI Build Week project for the **Work & Productivity** track. The writer works in a quiet, typography-first editor. GPT-5.6 leaves observations beside the passages that prompted them, maps the document’s argument, and prepares sourced research where it will be used. Proposed edits remain visible and require the writer’s approval.
 
-The product’s governing idea is simple: AI should help a writer see and develop the work without becoming the place where the writing happens.
+The document is the interface. Margin adds intelligence around it while the prose remains ordinary Markdown.
 
 ## Judge links
-
-These submission links identify the public build and its primary Codex build task:
 
 - **Live demo:** [margin-m486.onrender.com](https://margin-m486.onrender.com)
 - **Code repository:** [github.com/kbaxter/margin-app](https://github.com/kbaxter/margin-app)
@@ -18,50 +16,50 @@ These submission links identify the public build and its primary Codex build tas
 ## Sixty-second judge path
 
 1. Open the included **Apple’s Next CEO Is a Hardware Engineer** document from the title menu.
-2. Notice the visible “Reading draft” / “Finding threads” state while Margin prepares local and document-level findings.
-3. Scroll to a prepared `#[research …]` or `#[chart …]` block and choose **Insert**. The directive becomes ordinary Markdown with an intentional inline source caption.
+2. Watch the “Reading draft” and “Finding threads” indicators while Margin prepares local and document-level findings.
+3. Scroll to a prepared `#[research …]` or `#[chart …]` block and choose **Insert**. Margin replaces the directive with ordinary Markdown and an inline source caption.
 4. Change a rendered chart style, edit a rendered table cell, or adjust an inserted widget. The document remains writable around the computed media.
-5. Open **Review** to inspect Margin’s argument spine. Select a claim to locate its basis in the draft, then correct Margin’s reading and trace the consequences through later claims.
+5. Open **Review** to inspect Margin’s argument spine. Select a claim to highlight its basis in the draft. Correct the claim and trace the effect on the argument that follows.
 6. Open a local finding, choose **Discuss**, and push back on the diagnosis or proposal. Apply a proposed change to see the edited range and diff.
 7. Open **Context** to add or remove files and URLs and inspect sources discovered during research.
-8. Choose **Save Markdown**. Authored prose and frozen research remain portable Markdown; richer assets export beside it.
+8. Choose **Save Markdown**. The prose and frozen research export as Markdown, with richer assets saved alongside it.
 
-## Why Margin is different
+## Design principles
 
-- **The document stays primary.** There is no mandatory prompt, agent thread, or setup interview before writing.
-- **AI observations remain reviewable.** Margin identifies tensions, shifts, open threads, and the document’s argument without silently rewriting prose. The writer can correct its reading before asking for changes.
-- **Research becomes writing material.** `#[…]` directives precompute after a pause, then replace themselves in place with sourced Markdown or portable assets.
-- **Disagreement is part of the workflow.** A finding can be discussed, refined, dismissed, resolved, or applied with a visible diff.
-- **The exit is ordinary Markdown.** Margin’s intelligence accumulates around the draft without trapping the draft in Margin.
+- **Open directly into the document.** Writing never depends on a setup interview or a global assistant thread.
+- **Show the model’s reading.** Findings, argument claims, and proposed edits can all be inspected and corrected.
+- **Put research where it belongs.** `#[…]` directives prepare work after a pause and insert it at the point of use.
+- **Make disagreement useful.** Writers can discuss, refine, dismiss, or apply a finding. Applied edits include a visible diff.
+- **Keep the work portable.** Prose and frozen research leave Margin as Markdown and normal asset files.
 
 ## Meaningful GPT-5.6 integration
 
-Margin uses GPT-5.6 as product infrastructure, not decoration:
+The production system uses GPT-5.6 and OpenAI platform features in these ways:
 
-- GPT-5.6 Terra prepares restrained local observations, issue discussions, exact-anchored argument spines, inferred document briefs, whole-draft review, and revision proposals that honor writer corrections.
-- GPT-5.6 with web search prepares publication-ready research and computed media from primary sources.
+- GPT-5.6 Terra prepares restrained local observations, issue discussions, argument claims anchored to exact passages, inferred document briefs, whole-draft review, and revision proposals that honor writer corrections.
+- GPT-5.6 with web search prepares sourced research and computed media, with a preference for primary sources.
 - Structured Outputs constrain every model-backed result before it enters editor state.
 - Generated images use a GPT-5.6 editorial brief followed by the OpenAI image model.
-- A clearly labeled deterministic demo path keeps the product writable and testable when model service is unavailable.
+- A labeled deterministic demo keeps the editor writable and testable during a provider outage.
 
 The server-side integration is in [`margin/server/index.ts`](margin/server/index.ts). The OpenAI API key is never exposed through the Vite client or saved into a document.
 
 ## How Codex contributed
 
-Codex was the primary engineering collaborator throughout the Build Week implementation. It helped inspect and operate the running application, reproduce UX failures from screenshots and user testing, implement the CodeMirror and React behaviors, integrate GPT-5.6 Structured Outputs and web search, generate and revise portable artifact renderers, add production safeguards, and continuously run tests and production builds.
+Codex was the primary engineering collaborator during Build Week. It read and operated the running application, reproduced UX failures from screenshots and hands-on testing, implemented the CodeMirror and React interactions, integrated Structured Outputs and web search, built the portable artifact renderers, and added production safeguards and tests.
 
-The entrant retained the key product and design decisions, including:
+The entrant set the product direction and made these decisions:
 
-- keeping the writing surface primary and avoiding a global assistant chat;
-- anchoring findings to exact document passages;
-- requiring preview, discussion, and visible diffs before authored prose changes;
-- making `#[…]` results replace their directives instead of accumulating in a separate results pane;
-- using inline source captions rather than automatic endnotes;
-- rendering only structures that materially benefit from rendering while keeping Markdown syntax visible;
-- treating tables, charts, diagrams, images, and widgets as portable document assets;
-- maintaining a restrained, sans-serif, macOS-oriented visual language.
+- Open on the writing surface and keep global assistant chat out of the workflow.
+- Anchor findings to exact document passages.
+- Require preview, discussion, and visible diffs before authored prose changes.
+- Replace each `#[…]` directive at its location when the writer inserts the result.
+- Put source links in concise inline captions.
+- Render tables and media where rendering improves comprehension; leave the rest of the Markdown syntax visible.
+- Export tables, charts, diagrams, images, and widgets as portable document assets.
+- Use a restrained, sans-serif visual language influenced by macOS writing tools.
 
-The detailed evidence record and pre-existing-work attestation are in [`docs/build-week-evidence.md`](docs/build-week-evidence.md).
+The detailed evidence record and development-period attestation are in [`docs/build-week-evidence.md`](docs/build-week-evidence.md).
 
 ## Run locally
 
@@ -77,7 +75,7 @@ npm run dev
 
 The web application runs at `http://localhost:5173`; Vite proxies API requests to `http://localhost:8787`.
 
-Without a key, Margin presents a labeled deterministic Apple demonstration. It never presents fixture data as live research.
+Without a key, Margin presents a labeled deterministic Apple demonstration. Fixture data is always identified as a demo.
 
 ## Verify the submission build
 
@@ -90,7 +88,7 @@ This runs 28 unit and API smoke tests, type-checks the client and server, and pr
 
 ## Production deployment
 
-The repository includes a multi-stage Docker build and a Render Blueprint. The deployed service serves both the static application and same-origin API from one Node process.
+The repository includes a multi-stage Docker build and a Render Blueprint. One Node process serves the static application and its same-origin API.
 
 See [`docs/deployment.md`](docs/deployment.md) for setup, environment variables, clean-browser smoke tests, and judging-period operating requirements.
 

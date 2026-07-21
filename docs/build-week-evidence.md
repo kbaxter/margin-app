@@ -1,6 +1,6 @@
 # Build Week evidence record
 
-This file is the judging narrative and, if applicable, the disclosure record for a pre-existing project. Complete the remaining attestation fields before submission; do not remove the distinction between verified facts and entrant-provided facts.
+This file records the build history, the division of work between the entrant and Codex, and the runtime use of GPT-5.6. Complete the remaining submission fields before the deadline.
 
 ## Required identifiers
 
@@ -31,7 +31,7 @@ The primary thread records implementation, operation, visual inspection, user te
 - ambient local findings anchored to document scroll position;
 - visible analysis status while findings and document review are prepared;
 - inferred purpose, reader, thesis, and voice plus whole-draft editorial notes;
-- an exact-anchored argument spine with writer corrections, visible downstream dependencies, and correction-aware revision planning;
+- an argument spine whose claims link to exact passages, accept writer corrections, and expose downstream dependencies;
 - editable document briefs and document-wide revision proposals;
 - per-finding discussion, refinement, dismissal, resolution, and visible applied diffs;
 - add/remove file and URL context plus discovered-source provenance;
@@ -51,10 +51,10 @@ The primary thread records implementation, operation, visual inspection, user te
 
 The entrant made and directed the consequential choices:
 
-- Margin should be a writing application first, not an agent dashboard.
+- Margin opens as a writing application with the document in focus.
 - Authored prose must never be silently replaced.
 - Findings belong beside and scroll with the passage that caused them.
-- Document-level review should complement, not replace, local margin notes.
+- Document-level review and local margin notes serve separate editorial purposes.
 - Discussion belongs to an issue, where it can refine both diagnosis and proposal.
 - Research must precompute after a pause and insert where requested.
 - Sources should read like intentionally authored inline captions.
@@ -74,7 +74,7 @@ The runtime code explicitly uses GPT-5.6 models for:
 6. **Computed media:** GPT-5.6 produces validated chart, diagram, retrieved-image, and safe widget specifications.
 7. **Image planning:** GPT-5.6 prepares the editorial brief and accessibility metadata before generation by the OpenAI image model.
 
-The model outputs are constrained with Zod-backed Structured Outputs and normalized before they enter the editor. Writer-provided context is explicitly treated as reference material rather than instruction-bearing prompt text.
+The model outputs use Zod-backed Structured Outputs and are normalized before they enter the editor. Writer-provided context is passed to the model as reference material and is isolated from application instructions.
 
 ## Repository evidence checklist
 

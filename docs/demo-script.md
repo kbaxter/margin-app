@@ -17,37 +17,37 @@ Target runtime: **2:35–2:45**. The submitted video must stay below three minut
 
 **Screen:** Begin on the title and opening paragraphs. Let the Margin mark and quiet editor breathe for two seconds.
 
-**Narration:** “Most AI writing tools ask you to leave the draft and negotiate with a chat box. Margin keeps the document primary. GPT-5.6 works beside the prose as a researcher and editor, while the writer remains the author.”
+**Narration:** “Margin is a Markdown editor built around the document. GPT-5.6 works beside the prose as a researcher and editor. Its findings, sources, and proposed changes stay visible to the writer.”
 
 ### 0:16–0:50 — A reading the writer can correct
 
 **Screen:** Scroll enough to show that margin markers move with their passages. Open **Review**. Select the hinge in the argument spine so its exact basis highlights in the draft. Choose **Correct**, replace the one-way product-services claim with the prepared reciprocal version, and show the later claims become **Reconsider**.
 
-**Narration:** “After the draft settles, Margin identifies local tensions beside the passages that caused them. It also makes its whole-document interpretation visible as an argument spine. Every claim points to its evidence. If Margin gets the argument wrong, I correct the reading—not my prose. Later dependencies are marked for reconsideration, and GPT-5.6 can trace my correction through the draft.”
+**Narration:** “After the draft settles, Margin identifies local tensions beside the passages that caused them. It also shows its interpretation of the whole document as an argument spine. Every claim points to an exact passage. I can correct Margin’s reading while leaving my prose untouched. Later dependencies are marked for reconsideration, and GPT-5.6 traces my correction through the draft.”
 
 ### 0:50–1:15 — Research where it belongs
 
 **Screen:** Show the prepared `#[research …]` directive and its result. Choose **Insert**. Hold on the rendered table and compact inline source caption.
 
-**Narration:** “A `#[…]` directive asks for research exactly where the answer belongs. After I pause, GPT-5.6 starts preparing it with web search and a preference for primary sources. Insert replaces the directive in place with ordinary Markdown and an intentional source caption—not a result stranded in a separate panel.”
+**Narration:** “A `#[…]` directive asks for research where the answer belongs. After I pause, GPT-5.6 starts preparing it with web search and a preference for primary sources. Insert turns the directive into ordinary Markdown with a compact source caption.”
 
-### 1:15–1:36 — Rich, portable formats
+### 1:15–1:36 — Charts, diagrams, and widgets
 
 **Screen:** Cut between the prepared chart, diagram, and widget. Change the chart style once, change the diagram direction once, and drag one widget slider far enough that the calculated value visibly changes.
 
 **Narration:** “The same syntax creates charts, diagrams, editorial images, and interactive widgets. Controls remain native and responsive inside Margin. When frozen, each result has a portable asset, editable source data, and a static Markdown fallback.”
 
-### 1:36–2:03 — Editorial judgment, not automation
+### 1:36–2:03 — Editorial control
 
 **Screen:** Open one finding and its proposed resolution. Open **Discuss**, show one concise writer response, then cut to the revised proposal. Choose **Apply change** and hover or click the completed change to reveal the document diff.
 
-**Narration:** “A finding is not a command. I can inspect the diagnosis and proposed resolution, discuss it, push back, or dismiss it. GPT-5.6 can revise the issue, the proposal, or both in response. Applying a change requires an explicit choice, preserves the completed finding, and shows exactly what changed in the draft.”
+**Narration:** “Each finding includes a diagnosis and a proposed resolution. I can discuss it, push back, or dismiss it. GPT-5.6 may revise the issue, the proposal, or both in response. Applying a change is an explicit choice. The completed finding stays in the margin and shows exactly what changed.”
 
-### 2:03–2:21 — Context and ownership
+### 2:03–2:21 — Context and export
 
 **Screen:** Open **Context**, show the add-file and add-URL controls plus discovered sources, close it, then point to **Save Markdown**.
 
-**Narration:** “Files and URLs can guide research and review, while discovered sources keep their provenance. The API key stays on the server, and the writer can always leave with the work as Markdown.”
+**Narration:** “Files and URLs can guide research and review, and discovered sources keep their provenance. The API key stays on the server. Save Markdown exports the work in a portable form.”
 
 ### 2:21–2:43 — Codex and close
 
@@ -77,10 +77,10 @@ Record these as short independent clips so a slow model call cannot ruin the tak
 
 ## Final video checklist
 
-- [ ] Public YouTube visibility—not private or unlisted.
+- [ ] Public YouTube visibility (private and unlisted links are ineligible).
 - [ ] Runtime below 2:50; ideal range 2:35–2:45.
 - [ ] Clear voice audio and legible UI at normal YouTube playback size.
-- [ ] The product is shown working, not represented by slides alone.
+- [ ] The video shows the working product throughout.
 - [ ] Codex and GPT-5.6 are both named and their distinct contributions are explained.
 - [ ] No API keys, account details, notifications, copyrighted music, or third-party logos.
 - [ ] Live waits are cut honestly; no fixture is presented as a live result.
