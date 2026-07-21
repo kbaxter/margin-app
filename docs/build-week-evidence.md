@@ -14,12 +14,7 @@ This file is the judging narrative and, if applicable, the disclosure record for
 
 ## Entrant attestation
 
-Select exactly one and replace the remaining prompt with a concise factual description.
-
-- [ ] Margin was newly created during the July 13–21, 2026 submission period.
-- [ ] Margin existed before July 13, 2026 and was meaningfully extended during the submission period.
-
-If Margin existed earlier, describe the exact starting point: **ENTRANT TO COMPLETE**.
+- [x] Margin was newly created during the July 13–21, 2026 submission period. No version of Margin existed before July 13, 2026.
 
 ## Work evidenced in the primary Codex build thread
 
@@ -87,4 +82,5 @@ The model outputs are constrained with Zod-backed Structured Outputs and normali
 - [x] README links to this record.
 - [x] Repository is public and includes the MIT license.
 - [x] Third-party libraries and content are disclosed.
+- [x] New-project attestation confirmed by the entrant.
 - [ ] Public demo and video point to the final tested commit.

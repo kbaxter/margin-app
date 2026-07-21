@@ -129,14 +129,9 @@ Use the final frame or gallery image 1 as the thumbnail. Do not add music or thi
 
 Margin uses React, CodeMirror, Express, the official OpenAI JavaScript SDK, Zod, Lucide, TypeScript, Vite, Docker, and Render. Package versions are locked in the repository. Demonstration documents cite their factual sources. Generated editorial graphics are labeled and saved as document assets.
 
-## Entrant attestation — select one before submission
+## Entrant attestation
 
-Devpost requires a truthful distinction between new and pre-existing work. Select exactly one:
-
-- **New project:** “Margin was created during the July 13–21, 2026 submission period. The repository’s initial commit is dated July 20, 2026.”
-- **Meaningfully extended existing project:** “Margin existed before July 13, 2026 as [briefly describe the starting point]. During the submission period it was meaningfully extended with the GPT-5.6 research and editorial system, computed formats, reviewable issue discussions and diffs, document/context workflows, production safeguards, tests, and public deployment documented in the repository.”
-
-Do not infer the answer from the repository creation date if work existed elsewhere before it was committed.
+**Copy-ready statement:** “Margin was newly created during the July 13–21, 2026 submission period. No version of Margin existed before July 13, 2026. The repository’s initial commit is dated July 20, 2026.”
 
 ## Final paste-and-submit checklist
 
@@ -147,7 +142,7 @@ Do not infer the answer from the repository creation date if work existed elsewh
 - [x] Working project is public, free to test, and requires no account.
 - [x] `/feedback` recorded and Session ID included.
 - [x] Third-party software and content disclosed.
-- [ ] Entrant attestation selected and completed.
+- [x] New-project entrant attestation confirmed and completed.
 - [ ] Public YouTube video uploaded, confirmed below three minutes, and linked everywhere.
 - [ ] Three gallery images captured and uploaded.
 - [ ] Devpost preview checked for broken Markdown or truncated fields.
