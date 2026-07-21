@@ -8,12 +8,12 @@ The product’s governing idea is simple: AI should help a writer see and develo
 
 ## Judge links
 
-These three fields must be completed before the Devpost submission is finalized:
+These submission links identify the public build and its primary Codex build task:
 
 - **Live demo:** [margin-m486.onrender.com](https://margin-m486.onrender.com)
 - **Code repository:** [github.com/kbaxter/margin-app](https://github.com/kbaxter/margin-app)
 - **Demo video:** _add public YouTube URL_
-- **Primary Codex `/feedback` Session ID:** _add Session ID_
+- **Primary Codex `/feedback` Session ID:** `019f7e17-9b84-73b2-9a1d-76a9c7b6fa90`
 
 ## Sixty-second judge path
 
