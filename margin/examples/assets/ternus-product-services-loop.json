@@ -1,0 +1,51 @@
+{
+  "kind": "diagram",
+  "title": "The product–services loop",
+  "direction": "horizontal",
+  "nodes": [
+    {
+      "id": "products",
+      "label": "Desirable products",
+      "detail": "Give the relationship a reason to begin"
+    },
+    {
+      "id": "base",
+      "label": "Installed base",
+      "detail": "Extends the relationship beyond one sale"
+    },
+    {
+      "id": "services",
+      "label": "Useful services",
+      "detail": "Deepen what the products can do"
+    },
+    {
+      "id": "value",
+      "label": "Greater product value",
+      "detail": "Makes the next product more desirable"
+    }
+  ],
+  "edges": [
+    {
+      "from": "products",
+      "to": "base",
+      "label": "grow"
+    },
+    {
+      "from": "base",
+      "to": "services",
+      "label": "support"
+    },
+    {
+      "from": "services",
+      "to": "value",
+      "label": "deepen"
+    },
+    {
+      "from": "value",
+      "to": "products",
+      "label": "reinforce"
+    }
+  ],
+  "note": "The sequence begins—and begins again—with a product worth buying.",
+  "sources": []
+}

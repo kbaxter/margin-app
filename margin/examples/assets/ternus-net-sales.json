@@ -1,0 +1,66 @@
+{
+  "kind": "chart",
+  "title": "Apple net sales by category, fiscal 2023–2025",
+  "chartType": "line",
+  "unit": "USD billions",
+  "categories": [
+    "FY2023",
+    "FY2024",
+    "FY2025"
+  ],
+  "series": [
+    {
+      "name": "iPhone",
+      "values": [
+        200.583,
+        201.183,
+        209.586
+      ]
+    },
+    {
+      "name": "Mac",
+      "values": [
+        29.357,
+        29.984,
+        33.708
+      ]
+    },
+    {
+      "name": "iPad",
+      "values": [
+        28.3,
+        26.694,
+        28.023
+      ]
+    },
+    {
+      "name": "Wearables, Home and Accessories",
+      "values": [
+        39.845,
+        37.005,
+        35.686
+      ]
+    },
+    {
+      "name": "Services",
+      "values": [
+        85.2,
+        96.169,
+        109.158
+      ]
+    }
+  ],
+  "note": "Annual net sales. Apple reports these figures in USD millions; values shown here are converted to USD billions.",
+  "sources": [
+    {
+      "title": "Apple — Fiscal 2025 fourth-quarter consolidated financial statements",
+      "url": "https://www.apple.com/newsroom/pdfs/fy2025-q4/FY25_Q4_Consolidated_Financial_Statements.pdf",
+      "locator": "Net sales by reportable product"
+    },
+    {
+      "title": "Apple — Fiscal 2024 fourth-quarter consolidated financial statements",
+      "url": "https://www.apple.com/newsroom/pdfs/fy2024-q4/FY24_Q4_Consolidated_Financial_Statements.pdf",
+      "locator": "Net sales by reportable product"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: margin
+    runtime: docker
+    rootDir: margin
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    maxShutdownDelaySeconds: 135
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: MARGIN_OBSERVATION_MODEL
+        value: gpt-5.6-terra
+      - key: MARGIN_RESEARCH_MODEL
+        value: gpt-5.6
+      - key: MARGIN_COMPUTE_MODEL
+        value: gpt-5.6
+      - key: MARGIN_IMAGE_MODEL
+        value: gpt-image-1
+      - key: MARGIN_RATE_LIMIT_WINDOW_MS
+        value: "600000"
+      - key: MARGIN_GENERATION_RATE_LIMIT
+        value: "12"
+      - key: MARGIN_ANALYSIS_RATE_LIMIT
+        value: "40"
+      - key: MARGIN_INTERACTION_RATE_LIMIT
+        value: "30"
+      - key: MARGIN_OPENAI_TIMEOUT_MS
+        value: "120000"
+      - key: MARGIN_OPENAI_MAX_RETRIES
+        value: "1"
+      - key: MARGIN_REQUEST_TIMEOUT_MS
+        value: "135000"
+      - key: MARGIN_HEADERS_TIMEOUT_MS
+        value: "140000"
+      - key: MARGIN_TRUST_PROXY_HOPS
+        value: "1"

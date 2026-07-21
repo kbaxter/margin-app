@@ -1,0 +1,89 @@
+# Build Week evidence record
+
+This file is both the judging narrative and the disclosure record required for an existing project. Complete the remaining attestation fields before submission; do not remove the distinction between verified facts and entrant-provided facts.
+
+## Required identifiers
+
+- Primary Codex `/feedback` Session ID: **ADD BEFORE SUBMISSION**
+- Repository URL: **ADD BEFORE SUBMISSION**
+- First submission-period commit: **ADD SHA AND TIMESTAMP**
+- Final tested commit: **ADD SHA AND TIMESTAMP**
+- Live demo URL: **ADD BEFORE SUBMISSION**
+- Public YouTube demo: **ADD BEFORE SUBMISSION**
+
+## Entrant attestation
+
+Select exactly one and replace the remaining prompt with a concise factual description.
+
+- [ ] Margin was newly created during the July 13–21, 2026 submission period.
+- [ ] Margin existed before July 13, 2026 and was meaningfully extended during the submission period.
+
+If Margin existed earlier, describe the exact starting point: **ENTRANT TO COMPLETE**.
+
+## Work evidenced in the primary Codex build thread
+
+The primary thread records implementation, operation, visual inspection, user testing, and revision of the following submission features:
+
+- live OpenAI-backed research and a labeled credential-free demo provider;
+- pause-aware pre-execution of `#[…]` directives;
+- inline insertion that replaces the directive with Markdown and source captions;
+- natural-language table, chart, diagram, image, and widget formats;
+- rendered and editable Markdown tables;
+- responsive chart and diagram layout and interactive native widgets;
+- new/open/rename/save document workflows and portable asset packages;
+- two long-form sourced demonstration articles;
+- ambient local findings anchored to document scroll position;
+- visible analysis status while findings and document review are prepared;
+- inferred purpose, reader, thesis, and voice plus whole-draft editorial notes;
+- editable document briefs and document-wide revision proposals;
+- per-finding discussion, refinement, dismissal, resolution, and visible applied diffs;
+- add/remove file and URL context plus discovered-source provenance;
+- a restrained Margin mark and an application-wide sans-serif visual system;
+- API rate limits, request timeouts, security headers, deterministic judge-path tests, and deployment packaging;
+- judge-facing README, submission copy, evidence record, deployment runbook, and video script.
+
+## Where Codex accelerated the work
+
+- **Repository comprehension:** traced CodeMirror decorations, React state, persistence, server routes, and computed asset serialization across an unfamiliar codebase.
+- **Reproduction:** used screenshots and direct browser operation to reproduce issues such as fixed findings, malformed controls, non-interactive widgets, and chart/diagram overflow.
+- **Implementation:** produced scoped patches spanning editor extensions, rendering, API schemas, interaction state, styles, tests, and deployment configuration.
+- **Verification:** repeatedly ran unit tests, type-checks, production builds, and focused browser interactions after revisions.
+- **Product iteration:** converted detailed writer feedback into implementable interaction models while preserving the product invariants.
+
+## Human product, engineering, and design decisions
+
+The entrant made and directed the consequential choices:
+
+- Margin should be a writing application first, not an agent dashboard.
+- Authored prose must never be silently replaced.
+- Findings belong beside and scroll with the passage that caused them.
+- Document-level review should complement, not replace, local margin notes.
+- Discussion belongs to an issue, where it can refine both diagnosis and proposal.
+- Research must precompute after a pause and insert where requested.
+- Sources should read like intentionally authored inline captions.
+- Markdown should remain visible; rendered tables and media should appear only where they improve comprehension.
+- Computed media must have portable Markdown references and static fallbacks.
+- The visual language should feel restrained, typographic, and native to a serious macOS writing tool.
+
+## How GPT-5.6 is meaningfully used
+
+The runtime code explicitly uses GPT-5.6 models for:
+
+1. **Research:** GPT-5.6 with web search and schema-constrained sourced results.
+2. **Editorial observation:** GPT-5.6 Terra for Challenge, Connect, and ambient Shift/Tension/Open-thread findings.
+3. **Issue discussion:** GPT-5.6 Terra maintains evolving issue and proposal state across writer responses.
+4. **Document review:** GPT-5.6 Terra infers the working brief and provides whole-draft structural, development, tension, and style notes.
+5. **Revision planning:** GPT-5.6 Terra proposes reviewable document-wide changes against an editable brief.
+6. **Computed media:** GPT-5.6 produces validated chart, diagram, retrieved-image, and safe widget specifications.
+7. **Image planning:** GPT-5.6 prepares the editorial brief and accessibility metadata before generation by the OpenAI image model.
+
+The model outputs are constrained with Zod-backed Structured Outputs and normalized before they enter the editor. Writer-provided context is explicitly treated as reference material rather than instruction-bearing prompt text.
+
+## Repository evidence checklist
+
+- [ ] Primary `/feedback` Session ID added above and to the Devpost form.
+- [ ] First and final commit timestamps fall inside the documented development period.
+- [ ] README links to this record.
+- [ ] Repository is public with an appropriate license, or private and shared with both judging addresses.
+- [ ] Third-party libraries and content are disclosed.
+- [ ] Public demo and video point to the final tested commit.
