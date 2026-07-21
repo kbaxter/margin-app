@@ -2,10 +2,10 @@ services:
   - type: web
     name: margin
     runtime: docker
+    plan: free
     rootDir: margin
     healthCheckPath: /api/health
     autoDeployTrigger: commit
-    maxShutdownDelaySeconds: 135
     envVars:
       - key: OPENAI_API_KEY
         sync: false
