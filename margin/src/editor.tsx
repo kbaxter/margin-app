@@ -255,7 +255,6 @@ class ComputedPreviewWidget extends WidgetType {
     const section = document.createElement("section");
     section.className = `cm-research-preview cm-computed-preview ${this.result.kind}`;
     section.setAttribute("aria-label", `${this.result.kind} ready to insert`);
-    isolateEmbeddedControls(section);
 
     const header = document.createElement("div");
     header.className = "cm-research-preview-header";
