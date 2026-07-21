@@ -50,7 +50,7 @@ No account or payment is required. Live model-backed behavior is funded by the e
 ## Submission links
 
 - Working project: **ADD URL**
-- Code repository: **ADD URL**
+- Code repository: [github.com/kbaxter/margin-app](https://github.com/kbaxter/margin-app)
 - Public YouTube demo: **ADD URL**
 - Primary Codex `/feedback` Session ID: **ADD ID**
 

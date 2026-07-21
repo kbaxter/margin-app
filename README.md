@@ -11,6 +11,7 @@ The product’s governing idea is simple: AI should help a writer see and develo
 These three fields must be completed before the Devpost submission is finalized:
 
 - **Live demo:** _add deployed HTTPS URL_
+- **Code repository:** [github.com/kbaxter/margin-app](https://github.com/kbaxter/margin-app)
 - **Demo video:** _add public YouTube URL_
 - **Primary Codex `/feedback` Session ID:** _add Session ID_
 
@@ -115,4 +116,4 @@ Margin is built with React, CodeMirror, Express, the official OpenAI JavaScript 
 
 The included essays cite their factual sources. Generated editorial graphics are labeled and saved as document assets. The submission video should contain no copyrighted music and should avoid third-party logos or promotional imagery.
 
-The repository is currently prepared for a **private judging repository**. If it is made public, add the entrant’s chosen open-source license before submission.
+The repository is distributed under the included MIT license. If it is kept private during judging, grant access to both judging addresses listed in the deployment runbook.
