@@ -7,7 +7,7 @@ This file is the judging narrative and, if applicable, the disclosure record for
 - Primary Codex `/feedback` Session ID: `019f7e17-9b84-73b2-9a1d-76a9c7b6fa90`
 - Repository URL: [github.com/kbaxter/margin-app](https://github.com/kbaxter/margin-app)
 - Initial repository commit: `5d05e4943c5e275838639309716bd1127cd59727` — July 20, 2026 at 5:01:28 PM PDT
-- Final tested code commit: `0e5a9d2fff6ab4ea567339944c8bd47ff70ecce8` — July 20, 2026 at 5:24:47 PM PDT
+- Final tested code commit: `8e4ba48a9f71532cb28ea3e9d4889f90323384d7` — July 20, 2026 at 9:53:35 PM PDT
 - Live deployment documentation commit: `8428800f324d9b7fd964c5e094d5f8a09a8312fb` — July 20, 2026 at 5:27:52 PM PDT
 - Live demo URL: [margin-m486.onrender.com](https://margin-m486.onrender.com)
 - Public YouTube demo: **ADD BEFORE SUBMISSION**
