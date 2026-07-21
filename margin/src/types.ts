@@ -43,6 +43,7 @@ export interface Source {
   kind: "provided" | "discovered";
   url?: string;
   content?: string;
+  documentLinked?: boolean;
 }
 
 export interface Directive {

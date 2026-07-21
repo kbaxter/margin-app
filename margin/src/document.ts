@@ -1,4 +1,4 @@
-import type { ComputedArtifact, ComputedFormat, Directive, EditorialTaskResult, ResearchResult } from "./types";
+import type { ComputedArtifact, ComputedFormat, Directive, EditorialTaskResult, ResearchResult, Source } from "./types";
 
 const FORMAT_ALIASES: Record<string, ComputedFormat> = {
   research: "table",
@@ -11,6 +11,57 @@ const FORMAT_ALIASES: Record<string, ComputedFormat> = {
   widget: "widget",
   interactive: "widget",
 };
+
+function sourceId(url: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < url.length; index += 1) {
+    hash ^= url.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `document-source-${(hash >>> 0).toString(36)}`;
+}
+
+function plainLinkLabel(value: string) {
+  return value
+    .replace(/\\([\\`*_[\]{}()#+.!-])/g, "$1")
+    .replace(/[*_`~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function extractDocumentSources(document: string): Source[] {
+  const sources = new Map<string, Source>();
+  let fence: "```" | "~~~" | null = null;
+  for (const line of document.split("\n")) {
+    const fenceMatch = line.match(/^\s*(```|~~~)/)?.[1] as "```" | "~~~" | undefined;
+    if (fenceMatch) {
+      if (!fence) fence = fenceMatch;
+      else if (fence === fenceMatch) fence = null;
+      continue;
+    }
+    if (fence) continue;
+
+    const linkPattern = /(?<!!)\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g;
+    for (const match of line.matchAll(linkPattern)) {
+      try {
+        const url = new URL(match[2]).href;
+        if (sources.has(url)) continue;
+        const host = new URL(url).hostname.replace(/^www\./, "");
+        sources.set(url, {
+          id: sourceId(url),
+          title: plainLinkLabel(match[1]) || host,
+          detail: `Linked in draft · ${host}`,
+          kind: "discovered",
+          url,
+          documentLinked: true,
+        });
+      } catch {
+        // Malformed links remain ordinary prose and do not become context.
+      }
+    }
+  }
+  return [...sources.values()];
+}
 
 function directiveIntent(instruction: string): Pick<Directive, "format" | "query"> {
   const trimmed = instruction.trim();

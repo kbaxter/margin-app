@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, BookOpen, Check, ChevronDown, ChevronRight, CircleDot, Eye, FilePlus2, FileSearch, FileText, FolderOpen, GitBranch, Globe2, Link2, LoaderCircle, LocateFixed, MessageCircle, Pause, Pencil, Pin, Play, RotateCcw, Save, Search, Send, X } from "lucide-react";
 import { requestAmbient, requestComputedArtifact, requestDocumentReview, requestEditorialTask, requestFindingDiscussion, requestObservation, requestResearch, requestRevisionProposals } from "./api";
-import { applyEditorialTask, documentFileName, parseDirectives, removeDirective, renameMarkdownDocument, replaceDirectiveWithArtifact, researchToMarkdown } from "./document";
+import { applyEditorialTask, documentFileName, extractDocumentSources, parseDirectives, removeDirective, renameMarkdownDocument, replaceDirectiveWithArtifact, researchToMarkdown } from "./document";
 import Editor, { type DirectiveControlPhase, type FindingPosition } from "./editor";
 import { exportDocumentPackage, openDocumentPackage, openMarkdown, saveMarkdown, type WritableFileHandle } from "./files";
 import { loadWorkspace, saveWorkspace } from "./persistence";
@@ -191,8 +191,28 @@ export default function App() {
   const contextFileInputRef = useRef<HTMLInputElement | null>(null);
   const directives = useMemo(() => parseDirectives(document), [document]);
   const documentTitle = useMemo(() => document.match(/^#\s+(.+)$/m)?.[1]?.trim() || fileName.replace(/\.(md|markdown|txt)$/i, "") || "Untitled", [document, fileName]);
+  const documentLinkedSources = useMemo(() => extractDocumentSources(document), [document]);
   const providedSources = useMemo(() => sources.filter((source) => source.kind === "provided"), [sources]);
-  const discoveredSources = useMemo(() => sources.filter((source) => source.kind === "discovered"), [sources]);
+  const discoveredSources = useMemo(() => {
+    const providedUrls = new Set(providedSources.flatMap((source) => source.url ? [source.url] : []));
+    const rememberedByUrl = new Map(sources.filter((source) => source.kind === "discovered" && source.url).map((source) => [source.url!, source]));
+    const byUrl = new Map<string, Source>();
+    documentLinkedSources.forEach((linked) => {
+      if (!linked.url || providedUrls.has(linked.url)) return;
+      const remembered = rememberedByUrl.get(linked.url);
+      byUrl.set(linked.url, {
+        ...linked,
+        ...(remembered ?? {}),
+        documentLinked: true,
+        detail: remembered?.detail ?? linked.detail,
+      });
+    });
+    rememberedByUrl.forEach((source, url) => {
+      if (!providedUrls.has(url) && !byUrl.has(url) && !source.documentLinked) byUrl.set(url, source);
+    });
+    return [...byUrl.values()];
+  }, [documentLinkedSources, providedSources, sources]);
+  const sourceCount = providedSources.length + discoveredSources.length;
   const providedContext = useMemo(() => providedSources.map(({ title, detail, url, content }) => ({ title, detail, url, content })), [providedSources]);
   const providedContextSignature = JSON.stringify(providedContext);
   const openFindingCount = findings.filter((finding) => finding.status !== "resolved").length;
@@ -380,16 +400,21 @@ export default function App() {
     });
   }, []);
 
-  const collectSources = useCallback((result: Pick<ComputedArtifact, "sources">) => {
+  const collectSources = useCallback((result: Pick<ComputedArtifact, "sources">, documentLinked = false) => {
     setSources((current) => {
       const byUrl = new Map(current.map((source) => [source.url ?? source.id, source]));
-      result.sources.forEach((source, index) => byUrl.set(source.url, {
-        id: `source-${index}-${source.url}`,
-        title: source.title,
-        detail: source.locator ?? "Web source",
-        kind: "discovered",
-        url: source.url,
-      }));
+      result.sources.forEach((source, index) => {
+        const existing = byUrl.get(source.url);
+        if (existing?.kind === "provided") return;
+        byUrl.set(source.url, {
+          id: existing?.id ?? `source-${index}-${source.url}`,
+          title: source.title,
+          detail: source.locator ?? "Web source",
+          kind: "discovered",
+          url: source.url,
+          documentLinked: documentLinked || existing?.documentLinked,
+        });
+      });
       return [...byUrl.values()];
     });
   }, []);
@@ -453,7 +478,7 @@ export default function App() {
       const parsed = new URL(contextUrl.trim());
       if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("Unsupported URL");
       const normalized = parsed.href;
-      if (sources.some((source) => source.url === normalized)) {
+      if ([...providedSources, ...discoveredSources].some((source) => source.url === normalized)) {
         setContextError("That URL is already in this document’s context.");
         return;
       }
@@ -471,7 +496,7 @@ export default function App() {
     } catch {
       setContextError("Enter a complete http or https URL.");
     }
-  }, [contextUrl, invalidateContextAnalysis, sources]);
+  }, [contextUrl, discoveredSources, invalidateContextAnalysis, providedSources]);
 
   const removeSource = useCallback((id: string) => {
     const removed = sources.find((source) => source.id === id);
@@ -540,7 +565,7 @@ export default function App() {
     const result = prefetched.result;
     if (result.kind === "edit") {
       setDocument((current) => applyEditorialTask(current, directive, result));
-      collectSources(result);
+      collectSources(result, true);
       setActiveDirective(null);
       setFileDirty(true);
       return;
@@ -554,7 +579,7 @@ export default function App() {
         return [...next.values()];
       });
     }
-    collectSources(prefetched.result);
+    collectSources(prefetched.result, true);
     setActiveDirective(null);
     setFileDirty(true);
   }, [collectSources]);
@@ -646,6 +671,7 @@ export default function App() {
   const freezeResearch = () => {
     if (!research) return;
     const markdown = researchToMarkdown(research);
+    collectSources(research, true);
     if (activeDirective) {
       const token = `#[${activeDirective.instruction}]`;
       setDocument((current) => {
@@ -1169,7 +1195,7 @@ export default function App() {
           >
             <BookOpen size={16} />
             Context
-            <span className="source-count">{sources.length}</span>
+            <span className="source-count">{sourceCount}</span>
           </button>
         </div>
       </header>
@@ -1468,15 +1494,17 @@ export default function App() {
                     <span><strong>{source.title}</strong><small>{source.detail}</small></span>
                     <ChevronRight size={14} />
                   </a>
-                  <button
-                    className="source-remove"
-                    onClick={() => removeSource(source.id)}
-                    aria-label={`Remove ${source.title} from context`}
-                    title="Remove from context"
-                    type="button"
-                  >
-                    <X size={12} />
-                  </button>
+                  {!source.documentLinked && (
+                    <button
+                      className="source-remove"
+                      onClick={() => removeSource(source.id)}
+                      aria-label={`Remove ${source.title} from context`}
+                      title="Remove from context"
+                      type="button"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

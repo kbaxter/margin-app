@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyEditorialTask, artifactToMarkdown, documentFileName, parseDirectives, removeDirective, renameMarkdownDocument, replaceDirectiveWithResearch, researchToMarkdown } from "./document";
+import { applyEditorialTask, artifactToMarkdown, documentFileName, extractDocumentSources, parseDirectives, removeDirective, renameMarkdownDocument, replaceDirectiveWithResearch, researchToMarkdown } from "./document";
 import { chartToSvg, diagramToSvg, materializeArtifact, widgetToHtml, widgetValue } from "./artifacts";
 import type { ChartResult, DiagramResult, WidgetResult } from "./types";
 
@@ -88,6 +88,23 @@ test("ignores escaped, incomplete, and fenced directives", () => {
   ].join("\n");
   const directives = parseDirectives(document);
   assert.deepEqual(directives.map((directive) => directive.instruction), ["connect this"]);
+});
+
+test("discovers unique external Markdown links already present in a draft", () => {
+  const sources = extractDocumentSources([
+    "A [primary source](https://example.com/report) supports the claim.",
+    "The [same source](https://example.com/report) appears twice.",
+    "![An image](https://example.com/image.png)",
+    "[Local asset](assets/chart.svg)",
+    "```md",
+    "[Code sample](https://example.com/not-a-source)",
+    "```",
+  ].join("\n"));
+  assert.deepEqual(sources.map(({ title, url, documentLinked }) => ({ title, url, documentLinked })), [{
+    title: "primary source",
+    url: "https://example.com/report",
+    documentLinked: true,
+  }]);
 });
 
 test("freezes research into portable Markdown", () => {
