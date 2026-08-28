@@ -4,9 +4,9 @@ import { requestAmbient, requestComputedArtifact, requestDocumentReview, request
 import { applyEditorialTask, documentFileName, extractDocumentSources, parseDirectives, removeDirective, renameMarkdownDocument, replaceDirectiveWithArtifact, researchToMarkdown } from "./document";
 import Editor, { type DirectiveControlPhase, type FindingPosition } from "./editor";
 import { exportDocumentPackage, openDocumentPackage, openMarkdown, saveMarkdown, type WritableFileHandle } from "./files";
-import { loadWorkspace, saveWorkspace } from "./persistence";
+import { createDocumentPersistence, updateDocumentRecord, type DocumentPersistence } from "./persistence/index";
 import { materializeArtifact, reviseArtifactAssets } from "./artifacts";
-import type { ArgumentCorrection, ArgumentSpineClaim, ComputedArtifact, ComputedFormat, Directive, DirectiveResult, DocumentBrief, DocumentReviewResult, EditorialTaskResult, Finding, FindingKind, FindingThread, FindingThreadMessage, ResearchResult, RevisionProposal, Source, WorkspaceState } from "./types";
+import type { ArgumentCorrection, ArgumentSpineClaim, ComputedArtifact, ComputedFormat, Directive, DirectiveResult, DocumentBrief, DocumentCompanionState, DocumentRecord, DocumentReviewResult, DocumentSession, EditorialTaskResult, Finding, FindingKind, FindingThread, FindingThreadMessage, ResearchResult, RevisionProposal, Source } from "./types";
 import marginMark from "./assets/margin-mark-v2.svg";
 import ternusExample from "../examples/apples-next-ceo-is-a-hardware-engineer.md?raw";
 import modelsExample from "../examples/three-models-three-product-philosophies.md?raw";
@@ -87,7 +87,7 @@ interface DirectiveResearchState {
 }
 
 type ExampleDocumentId = keyof typeof EXAMPLE_DOCUMENTS;
-type PendingDocumentAction = "new" | "open" | ExampleDocumentId;
+type PendingDocumentAction = { kind: "new" | "open" | ExampleDocumentId | "recent"; documentId?: string };
 type AmbientStatus = "idle" | "waiting" | "analyzing" | "quiet";
 type DocumentReviewStatus = "idle" | "waiting" | "analyzing" | "ready" | "error";
 type ActiveShelf = "context" | "review" | null;
@@ -126,11 +126,70 @@ function ActionButton({ icon, label, onClick, disabled = false }: { icon: React.
   );
 }
 
+interface MarginDocumentProps {
+  initialSession: DocumentSession;
+  initialFileHandle: WritableFileHandle | null;
+  persistence: DocumentPersistence;
+  recentDocuments: DocumentRecord[];
+  onActivate: (session: DocumentSession, handle?: WritableFileHandle | null) => Promise<void>;
+  onRefreshDocuments: () => Promise<void>;
+}
+
 export default function App() {
-  const initialWorkspace = useMemo(() => loadWorkspace(STARTER), []);
-  const [document, setDocument] = useState(initialWorkspace.document);
-  const [fileName, setFileName] = useState(initialWorkspace.fileName);
-  const [fileHandle, setFileHandle] = useState<WritableFileHandle | null>(null);
+  const persistence = useMemo(() => createDocumentPersistence(), []);
+  const [activeSession, setActiveSession] = useState<DocumentSession | null>(null);
+  const [activeFileHandle, setActiveFileHandle] = useState<WritableFileHandle | null>(null);
+  const [recentDocuments, setRecentDocuments] = useState<DocumentRecord[]>([]);
+  const [initializationError, setInitializationError] = useState<string | null>(null);
+
+  const refreshDocuments = useCallback(async () => {
+    setRecentDocuments(await persistence.listDocuments());
+  }, [persistence]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void persistence.initialize(STARTER).then(async (session) => {
+      if (cancelled) return;
+      setActiveSession(session);
+      await refreshDocuments();
+    }).catch((error: unknown) => {
+      if (!cancelled) setInitializationError(error instanceof Error ? error.message : "Margin could not open its local document library.");
+    });
+    return () => { cancelled = true; };
+  }, [persistence, refreshDocuments]);
+
+  const activate = useCallback(async (session: DocumentSession, handle: WritableFileHandle | null = null) => {
+    setActiveSession(session);
+    setActiveFileHandle(handle);
+    await refreshDocuments();
+  }, [refreshDocuments]);
+
+  if (initializationError) {
+    return <main className="app initialization-boundary"><span className="eyebrow">Local library unavailable</span><p>{initializationError}</p></main>;
+  }
+  if (!activeSession) {
+    return <main className="app initialization-boundary"><LoaderCircle className="spin" size={17} /><span>Opening your draft…</span></main>;
+  }
+
+  return (
+    <MarginDocument
+      key={activeSession.record.id}
+      initialSession={activeSession}
+      initialFileHandle={activeFileHandle}
+      persistence={persistence}
+      recentDocuments={recentDocuments}
+      onActivate={activate}
+      onRefreshDocuments={refreshDocuments}
+    />
+  );
+}
+
+function MarginDocument({ initialSession, initialFileHandle, persistence, recentDocuments, onActivate, onRefreshDocuments }: MarginDocumentProps) {
+  const initialWorkspace = initialSession.companion;
+  const recordRef = useRef(initialSession.record);
+  const [document, setDocument] = useState(initialSession.record.content);
+  const [fileName, setFileName] = useState(initialSession.record.fileName);
+  const [fileHandle, setFileHandle] = useState<WritableFileHandle | null>(initialFileHandle);
   const [fileDirty, setFileDirty] = useState(false);
   const [findings, setFindings] = useState<Finding[]>(initialWorkspace.findings);
   const [findingThreads, setFindingThreads] = useState<Record<string, FindingThread>>(initialWorkspace.findingThreads);
@@ -179,8 +238,8 @@ export default function App() {
   const documentReviewTimer = useRef<number | undefined>(undefined);
   const documentRef = useRef(document);
   const reviewedDocumentRef = useRef(
-    initialWorkspace.documentReview && initialWorkspace.documentReviewSignature === documentSignature(initialWorkspace.document)
-      ? initialWorkspace.document
+    initialWorkspace.documentReview && initialWorkspace.documentReviewSignature === documentSignature(initialSession.record.content)
+      ? initialSession.record.content
       : "",
   );
   const briefCustomizedRef = useRef(!briefsMatch(initialWorkspace.documentBrief, initialWorkspace.documentReview?.brief ?? null));
@@ -274,33 +333,46 @@ export default function App() {
     return () => window.removeEventListener("pointerdown", closeOnOutsidePress);
   }, [documentMenuOpen]);
 
+  const companionState = useMemo<DocumentCompanionState>(() => ({
+    documentId: recordRef.current.id,
+    findings,
+    findingThreads,
+    dismissedFindingIds,
+    sources,
+    research,
+    researchMode,
+    activeDirective,
+    ambientPaused,
+    documentReview,
+    documentReviewMode,
+    documentReviewSignature: reviewedDocumentRef.current ? documentSignature(reviewedDocumentRef.current) : "",
+    documentBrief,
+    argumentCorrections,
+    revisionProposals,
+    assets,
+  }), [activeDirective, ambientPaused, argumentCorrections, assets, dismissedFindingIds, documentBrief, documentReview, documentReviewMode, findingThreads, findings, research, researchMode, revisionProposals, sources]);
+
+  const persistCurrentSession = useCallback(async (lastOpened = false) => {
+    const record = updateDocumentRecord(recordRef.current, {
+      fileName,
+      content: document,
+      now: new Date().toISOString(),
+      lastOpened,
+    });
+    recordRef.current = record;
+    await persistence.saveSession(record, { ...companionState, documentId: record.id });
+    return record;
+  }, [companionState, document, fileName, persistence]);
+
   useEffect(() => {
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
-      const workspace: WorkspaceState = {
-        version: 1,
-        document,
-        fileName,
-        findings,
-        findingThreads,
-        dismissedFindingIds,
-        sources,
-        research,
-        researchMode,
-        activeDirective,
-        ambientPaused,
-        documentReview,
-        documentReviewMode,
-        documentReviewSignature: reviewedDocumentRef.current ? documentSignature(reviewedDocumentRef.current) : "",
-        documentBrief,
-        argumentCorrections,
-        revisionProposals,
-        assets,
-      };
-      saveWorkspace(workspace);
+      void persistCurrentSession().catch(() => {
+        // A later save retries. Markdown editing must remain available if IndexedDB is temporarily unavailable.
+      });
     }, 350);
     return () => window.clearTimeout(saveTimer.current);
-  }, [activeDirective, ambientPaused, argumentCorrections, assets, dismissedFindingIds, document, documentBrief, documentReview, documentReviewMode, fileName, findingThreads, findings, research, researchMode, revisionProposals, sources]);
+  }, [persistCurrentSession]);
 
   useEffect(() => {
     window.clearTimeout(ambientTimer.current);
@@ -880,102 +952,82 @@ export default function App() {
     }
   }, [argumentCorrections, document, documentBrief, documentReview, providedContextSignature, revisionStatus]);
 
-  const clearDocumentContext = useCallback(() => {
-    setFindings([]);
-    setFindingThreads({});
-    setFindingPositions({});
-    setDismissedFindingIds([]);
-    setResearch(null);
-    setResearchMode(null);
-    setSources([]);
-    setAssets([]);
-    setActiveDirective(null);
-    setActiveShelf(null);
-    setDocumentReview(null);
-    setDocumentReviewMode(null);
-    setDocumentReviewStatus("idle");
-    setDocumentBrief(null);
-    setArgumentCorrections([]);
-    setSelectedArgumentId(null);
-    setEditingArgumentId(null);
-    setRevisionProposals([]);
-    setRevisionStatus("idle");
-    reviewedDocumentRef.current = "";
-    setSelection({ from: 0, to: 0, text: "" });
-    setObservation(null);
-    setActiveFinding(null);
-    setHoveredAppliedChange(null);
-    setPinnedAppliedChange(null);
-    setDiscussionFinding(null);
-    setFindingDrafts({});
-    setFindingDiscussionStatus({});
-    directivePromisesRef.current.clear();
-    directiveResearchRef.current = {};
-    setDirectiveResearch({});
-  }, []);
+  const activatePersistedSession = useCallback(async (next: () => Promise<DocumentSession>) => {
+    window.clearTimeout(saveTimer.current);
+    await persistCurrentSession();
+    await onActivate(await next());
+  }, [onActivate, persistCurrentSession]);
 
   const createNewDocument = useCallback(() => {
-    setDocument("");
-    setFileName("untitled.md");
-    setFileHandle(null);
-    setFileDirty(false);
     setDocumentMenuOpen(false);
-    setRenaming(false);
-    clearDocumentContext();
-  }, [clearDocumentContext]);
+    void activatePersistedSession(() => persistence.createDocument({ fileName: "untitled.md", content: "", origin: "new" }));
+  }, [activatePersistedSession, persistence]);
 
   const performOpenDocument = useCallback(async () => {
     try {
       const opened = await openMarkdown();
       if (!opened) return;
-      setDocument(opened.text);
-      setFileName(opened.name);
-      setFileHandle(opened.handle);
-      setFileDirty(false);
-      setDocumentMenuOpen(false);
-      setRenaming(false);
-      clearDocumentContext();
+      await persistCurrentSession();
+      const session = await persistence.openDocument({ fileName: opened.name, content: opened.text, handle: opened.handle });
+      if (opened.handle) persistence.associateHandle(opened.handle, session.record.id);
+      await onActivate(session, opened.handle);
     } catch (error) {
       setObservationLabel("Couldn’t open document");
       setObservationMode(null);
       setObservation(error instanceof Error ? error.message : "Margin could not open that file.");
     }
-  }, [clearDocumentContext]);
+  }, [onActivate, persistCurrentSession, persistence]);
 
   const performOpenPackage = useCallback(async () => {
     try {
       const opened = await openDocumentPackage();
       if (!opened) return;
-      clearDocumentContext();
-      setDocument(opened.text);
-      setFileName(opened.name);
-      setFileHandle(opened.handle);
-      setAssets(opened.assets);
-      setFileDirty(false);
-      setDocumentMenuOpen(false);
-      setRenaming(false);
+      await persistCurrentSession();
+      const session = await persistence.openDocument({ fileName: opened.name, content: opened.text, handle: opened.handle });
+      const companion = { ...session.companion, assets: opened.assets };
+      await persistence.saveSession(session.record, companion);
+      if (opened.handle) persistence.associateHandle(opened.handle, session.record.id);
+      await onActivate({ record: session.record, companion }, opened.handle);
     } catch (error) {
       setObservationLabel("Couldn’t open package");
       setObservationMode(null);
       setObservation(error instanceof Error ? error.message : "Margin could not open that document package.");
     }
-  }, [clearDocumentContext]);
+  }, [onActivate, persistCurrentSession, persistence]);
 
   const loadExampleDocument = useCallback((id: ExampleDocumentId) => {
     const example = EXAMPLE_DOCUMENTS[id];
-    clearDocumentContext();
-    setDocument(example.document);
-    setFileName(example.fileName);
-    setFileHandle(null);
-    setFileDirty(false);
     setDocumentMenuOpen(false);
-    setRenaming(false);
-  }, [clearDocumentContext]);
+    void activatePersistedSession(() => persistence.openExample({
+      preferredId: id,
+      fileName: example.fileName,
+      content: example.document,
+      origin: "example",
+    }));
+  }, [activatePersistedSession, persistence]);
+
+  const loadRecentDocument = useCallback((documentId: string) => {
+    setDocumentMenuOpen(false);
+    void (async () => {
+      await persistCurrentSession();
+      const session = await persistence.loadSession(documentId);
+      if (session) {
+        const record = updateDocumentRecord(session.record, {
+          fileName: session.record.fileName,
+          content: session.record.content,
+          now: new Date().toISOString(),
+          lastOpened: true,
+        });
+        await persistence.saveSession(record, session.companion);
+        await onActivate({ record, companion: session.companion });
+      }
+    })();
+  }, [onActivate, persistCurrentSession, persistence]);
 
   const newDocument = useCallback(() => {
     setDocumentMenuOpen(false);
     if (fileDirty) {
-      setPendingDocumentAction("new");
+      setPendingDocumentAction({ kind: "new" });
       return;
     }
     createNewDocument();
@@ -984,7 +1036,7 @@ export default function App() {
   const openDocument = useCallback(() => {
     setDocumentMenuOpen(false);
     if (fileDirty) {
-      setPendingDocumentAction("open");
+      setPendingDocumentAction({ kind: "open" });
       return;
     }
     void performOpenDocument();
@@ -993,19 +1045,29 @@ export default function App() {
   const openExampleDocument = useCallback((id: ExampleDocumentId) => {
     setDocumentMenuOpen(false);
     if (fileDirty) {
-      setPendingDocumentAction(id);
+      setPendingDocumentAction({ kind: id });
       return;
     }
     loadExampleDocument(id);
   }, [fileDirty, loadExampleDocument]);
 
+  const openRecentDocument = useCallback((documentId: string) => {
+    setDocumentMenuOpen(false);
+    if (fileDirty) {
+      setPendingDocumentAction({ kind: "recent", documentId });
+      return;
+    }
+    loadRecentDocument(documentId);
+  }, [fileDirty, loadRecentDocument]);
+
   const continueDocumentAction = useCallback(() => {
     const action = pendingDocumentAction;
     setPendingDocumentAction(null);
-    if (action === "new") createNewDocument();
-    if (action === "open") void performOpenDocument();
-    if (action === "example-ternus" || action === "example-models") loadExampleDocument(action);
-  }, [createNewDocument, loadExampleDocument, pendingDocumentAction, performOpenDocument]);
+    if (action?.kind === "new") createNewDocument();
+    if (action?.kind === "open") void performOpenDocument();
+    if (action?.kind === "example-ternus" || action?.kind === "example-models") loadExampleDocument(action.kind);
+    if (action?.kind === "recent" && action.documentId) loadRecentDocument(action.documentId);
+  }, [createNewDocument, loadExampleDocument, loadRecentDocument, pendingDocumentAction, performOpenDocument]);
 
   const beginRename = useCallback(() => {
     setRenameValue(documentTitle);
@@ -1028,14 +1090,24 @@ export default function App() {
       if (handle) {
         setFileHandle(handle);
         setFileName(handle.name);
+        persistence.associateHandle(handle, recordRef.current.id);
       }
+      const nextFileName = handle?.name ?? fileName;
+      const record = updateDocumentRecord(recordRef.current, {
+        fileName: nextFileName,
+        content: document,
+        now: new Date().toISOString(),
+      });
+      recordRef.current = record;
+      await persistence.saveSession(record, { ...companionState, documentId: record.id });
+      await onRefreshDocuments();
       setFileDirty(false);
     } catch (error) {
       setObservationLabel("Couldn’t save document");
       setObservationMode(null);
       setObservation(error instanceof Error ? error.message : "Margin could not save that file.");
     }
-  }, [document, fileHandle, fileName]);
+  }, [companionState, document, fileHandle, fileName, onRefreshDocuments, persistence]);
 
   const exportPackage = useCallback(async () => {
     try {
@@ -1157,6 +1229,17 @@ export default function App() {
                   <span><FileText size={14} />{example.title}</span>
                 </button>
               ))}
+              {recentDocuments.some((record) => record.id !== recordRef.current.id) && (
+                <>
+                  <div className="document-menu-section-label">Recent</div>
+                  {recentDocuments.filter((record) => record.id !== recordRef.current.id).slice(0, 6).map((record) => (
+                    <button className="document-example" key={record.id} onClick={() => openRecentDocument(record.id)} role="menuitem" type="button">
+                      <span><FileText size={14} />{record.title}</span>
+                      <small>{record.fileName}</small>
+                    </button>
+                  ))}
+                </>
+              )}
               <div className="document-menu-section-label">Document</div>
               <button onClick={beginRename} role="menuitem" type="button">
                 <span><Pencil size={14} />Rename…</span>
@@ -1711,7 +1794,7 @@ export default function App() {
         <div className="document-confirm-backdrop">
           <section className="document-confirm" role="alertdialog" aria-modal="true" aria-labelledby="document-confirm-title">
             <span className="eyebrow">Unsaved edits</span>
-            <h2 id="document-confirm-title">{pendingDocumentAction === "new" ? "Start a new document?" : pendingDocumentAction === "open" ? "Open another document?" : "Open the example document?"}</h2>
+            <h2 id="document-confirm-title">{pendingDocumentAction.kind === "new" ? "Start a new document?" : pendingDocumentAction.kind === "open" ? "Open another document?" : pendingDocumentAction.kind === "recent" ? "Return to another document?" : "Open the example document?"}</h2>
             <p>Your latest edits haven’t been saved to a Markdown file.</p>
             <div className="document-confirm-actions">
               <button onClick={() => setPendingDocumentAction(null)} type="button">Keep writing</button>

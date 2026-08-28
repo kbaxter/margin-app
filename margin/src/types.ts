@@ -293,3 +293,41 @@ export interface WorkspaceState {
   revisionProposals: RevisionProposal[];
   assets: DocumentAsset[];
 }
+
+export interface DocumentRecord {
+  id: string;
+  fileName: string;
+  title: string;
+  /** Local working snapshot used to restore the editor after a browser reload. */
+  content: string;
+  contentHash: string;
+  fingerprint: string;
+  origin: "new" | "file" | "example" | "legacy";
+  createdAt: string;
+  updatedAt: string;
+  lastOpenedAt: string;
+}
+
+export interface DocumentCompanionState {
+  documentId: string;
+  findings: Finding[];
+  findingThreads: Record<string, FindingThread>;
+  dismissedFindingIds: string[];
+  sources: Source[];
+  research: ResearchResult | null;
+  researchMode: "live" | "demo" | null;
+  activeDirective: Directive | null;
+  ambientPaused: boolean;
+  documentReview: DocumentReviewResult | null;
+  documentReviewMode: "live" | "demo" | null;
+  documentReviewSignature: string;
+  documentBrief: DocumentBrief | null;
+  argumentCorrections: ArgumentCorrection[];
+  revisionProposals: RevisionProposal[];
+  assets: DocumentAsset[];
+}
+
+export interface DocumentSession {
+  record: DocumentRecord;
+  companion: DocumentCompanionState;
+}
