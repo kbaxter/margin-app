@@ -85,7 +85,7 @@ cd margin
 npm run verify
 ```
 
-This runs 35 unit and API smoke tests, type-checks the client and server, and produces the Vite production bundle.
+This runs 41 unit and API smoke tests, type-checks the client and server, and produces the Vite production bundle.
 
 ## Production deployment
 

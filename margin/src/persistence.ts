@@ -1,10 +1,9 @@
 import type { WorkspaceState } from "./types";
 
-const WORKSPACE_KEY = "margin.workspace.v1";
+export const LEGACY_WORKSPACE_KEY = "margin.workspace.v1";
 
-export function loadWorkspace(fallbackDocument: string): WorkspaceState {
+export function parseLegacyWorkspace(raw: string | null, fallbackDocument: string, legacyDocument: string | null = null): WorkspaceState {
   try {
-    const raw = localStorage.getItem(WORKSPACE_KEY);
     if (!raw) throw new Error("No saved workspace");
     const value = JSON.parse(raw) as Partial<WorkspaceState>;
     if (value.version !== 1 || typeof value.document !== "string") throw new Error("Unsupported workspace");
@@ -43,7 +42,7 @@ export function loadWorkspace(fallbackDocument: string): WorkspaceState {
   } catch {
     return {
       version: 1,
-      document: localStorage.getItem("margin.document") ?? fallbackDocument,
+      document: legacyDocument ?? fallbackDocument,
       fileName: "the-shape-of-services.md",
       findings: [],
       findingThreads: {},
@@ -64,6 +63,15 @@ export function loadWorkspace(fallbackDocument: string): WorkspaceState {
   }
 }
 
+export function loadWorkspace(fallbackDocument: string): WorkspaceState {
+  return parseLegacyWorkspace(
+    localStorage.getItem(LEGACY_WORKSPACE_KEY),
+    fallbackDocument,
+    localStorage.getItem("margin.document"),
+  );
+}
+
+/** @deprecated Legacy rollback writer. The active application persists through src/persistence/. */
 export function saveWorkspace(state: WorkspaceState) {
-  localStorage.setItem(WORKSPACE_KEY, JSON.stringify(state));
+  localStorage.setItem(LEGACY_WORKSPACE_KEY, JSON.stringify(state));
 }

@@ -78,7 +78,7 @@ Live research posed a different problem. Web work takes time, and the finished r
 - In-draft editorial tasks that run in the background and return reviewable diffs with source provenance when needed.
 - Tables, charts, diagrams, editorial images, and genuinely interactive widgets with portable fallbacks.
 - Reviewable issue discussions and explicit applied-change diffs.
-- A server-only OpenAI boundary, deterministic fallback, 35 automated checks, production build, and public deployment.
+- A server-only OpenAI boundary, deterministic fallback, 41 automated checks, production build, and public deployment.
 
 ### What we learned
 
